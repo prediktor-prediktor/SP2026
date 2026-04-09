@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SP 2026 – Prediktor</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Oswald:wght@400;600&family=Syne:wght@700&family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #090d18;
+  --surface: #101623;
+  --surface2: #161f33;
+  --border: #1e2d47;
+  --accent: #e8c547;
+  --blue: #3b82f6;
+  --red: #ef4444;
+  --green: #22c55e;
+  --text: #eef2ff;
+  --muted: #7a8aaa;
+  --gold: #f5c842;
+  --silver: #a0aec0;
+  --bronze: #c07c3a;
+  --heading-font: 'Bebas Neue', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+/* HERO */
+.hero { background: linear-gradient(160deg, var(--bg) 0%, var(--surface2) 50%, var(--bg) 100%); border-bottom: 2px solid var(--accent); padding: 28px 20px 22px; text-align: center; position: relative; overflow: hidden; }
+.hero::before { content: ''; position: absolute; top: -80px; left: 50%; transform: translateX(-50%); width: 500px; height: 300px; background: radial-gradient(ellipse, rgba(232,197,71,0.15) 0%, transparent 70%); pointer-events: none; }
+.hero-title { font-family: var(--heading-font); font-size: clamp(2.2rem,8vw,4.5rem); letter-spacing: 4px; color: var(--accent); text-shadow: 0 0 40px rgba(232,197,71,0.3); line-height: 1; }
+.hero-sub { font-size: 0.78rem; color: var(--muted); letter-spacing: 3px; text-transform: uppercase; margin-top: 5px; }
+.hosts { display: flex; justify-content: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.host-badge { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 3px 12px; font-size: 0.72rem; color: var(--muted); letter-spacing: 1px; }
+
+/* NAV */
+.stage-nav { display: flex; overflow-x: auto; background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 12px; scrollbar-width: none; }
+.stage-nav::-webkit-scrollbar { display: none; }
+.stage-btn { flex-shrink: 0; padding: 13px 16px; background: none; border: none; border-bottom: 3px solid transparent; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+.stage-btn:hover { color: var(--text); }
+.stage-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.stage-btn.locked { opacity: 0.35; cursor: not-allowed; }
+
+/* MAIN */
+.main { max-width: 1060px; margin: 0 auto; padding: 22px 14px 70px; }
+.stage-panel { display: none; }
+.stage-panel.active { display: block; }
+.section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+.section-head h2 { font-family: var(--heading-font); font-size: 1.5rem; letter-spacing: 2px; color: var(--accent); }
+.section-head p { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+
+/* PLAYER INPUT */
+.player-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; max-width: 420px; margin: 40px auto; }
+.player-box h2 { font-family: var(--heading-font); font-size: 1.8rem; letter-spacing: 2px; color: var(--accent); text-align: center; margin-bottom: 6px; }
+.player-box p { font-size: 0.82rem; color: var(--muted); text-align: center; margin-bottom: 20px; }
+.player-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.95rem; outline: none; transition: border-color 0.2s; }
+.player-input:focus { border-color: var(--accent); }
+.start-btn { width: 100%; margin-top: 12px; background: var(--accent); color: #000; border: none; border-radius: 8px; padding: 13px; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 700; letter-spacing: 1px; cursor: pointer; transition: all 0.2s; text-transform: uppercase; }
+.start-btn:hover { filter: brightness(1.1); }
+
+/* PROGRESS */
+.progress-row { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.progress-track { flex: 1; height: 3px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s; }
+.progress-label { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+
+/* GROUPS GRID */
+.groups-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media(min-width:600px) { .groups-grid { grid-template-columns: repeat(2,1fr); } }
+@media(min-width:960px) { .groups-grid { grid-template-columns: repeat(3,1fr); } }
+.group-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.group-header { background: var(--surface2); padding: 9px 14px; border-bottom: 1px solid var(--border); }
+.group-header-top { display: flex; align-items: center; gap: 8px; }
+.group-letter { font-family: var(--heading-font); font-size: 1.2rem; color: var(--accent); letter-spacing: 1px; }
+.group-drag-hint { font-size: 0.67rem; color: var(--muted); margin-left: auto; }
+.group-odds-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 2px; margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--border); }
+.odds-col { text-align: center; }
+.odds-col-label { font-size: 0.58rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+.odds-col-val { font-size: 0.72rem; font-weight: 600; }
+.odds-col-val.favourite { color: #86efac; }
+.odds-col-val.long-shot { color: #f87171; }
+.odds-col-val.neutral { color: var(--muted); }
+
+/* DRAG TO RANK */
+.sortable-list { list-style: none; padding: 6px 0; }
+.sortable-item { display: flex; align-items: center; gap: 9px; padding: 9px 12px; cursor: grab; user-select: none; transition: background 0.15s, opacity 0.2s; border-bottom: 1px solid rgba(30,45,71,0.4); }
+.sortable-item:last-child { border-bottom: none; }
+.sortable-item:active { cursor: grabbing; }
+.sortable-item.dragging { opacity: 0.4; background: rgba(232,197,71,0.05); }
+.sortable-item.drag-over { background: rgba(59,130,246,0.1); border-top: 2px solid var(--blue); }
+.sortable-item.rank-highlight-1 { background: var(--hl1-color, rgba(232,197,71,0.12)); }
+.sortable-item.rank-highlight-2 { background: var(--hl2-color, rgba(160,174,192,0.10)); }
+.drag-handle { color: var(--muted); font-size: 0.9rem; flex-shrink: 0; }
+.item-pos { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 700; flex-shrink: 0; transition: all 0.2s; }
+.item-pos.p1 { background: var(--gold); color: #000; }
+.item-pos.p2 { background: var(--silver); color: #000; }
+.item-pos.p3 { background: var(--bronze); color: #fff; }
+.item-pos.p4 { background: var(--border); color: var(--muted); }
+.item-flag { font-size: 1.1rem; flex-shrink: 0; }
+.item-name { font-size: 0.83rem; font-weight: 500; flex: 1; }
+
+/* THIRD PLACE */
+.third-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px,1fr)); gap: 10px; }
+.third-card { background: var(--surface); border: 2px solid var(--border); border-radius: 9px; padding: 12px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 10px; }
+.third-card:hover { border-color: var(--blue); }
+.third-card.selected { border-color: var(--accent); background: rgba(232,197,71,0.06); }
+.third-card.disabled { opacity: 0.3; cursor: not-allowed; pointer-events: none; }
+.third-team-name { font-size: 0.82rem; font-weight: 500; }
+.third-group-label { font-size: 0.67rem; color: var(--muted); }
+.third-odds { font-size: 0.67rem; margin-top: 2px; }
+
+/* ADVANCE */
+.advance-bar { position: sticky; bottom: 0; background: linear-gradient(to top, var(--bg) 70%, transparent); padding: 14px 0 6px; display: flex; justify-content: center; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
+.advance-btn { background: var(--accent); color: #000; border: none; border-radius: 8px; padding: 11px 32px; font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.8px; cursor: pointer; transition: all 0.2s; text-transform: uppercase; }
+.advance-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.advance-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+.reset-btn { background: none; border: 1px solid var(--border); border-radius: 6px; padding: 6px 14px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 0.73rem; cursor: pointer; transition: all 0.2s; }
+.reset-btn:hover { border-color: var(--red); color: var(--red); }
+
+/* BRACKET */
+.bracket-wrap { overflow-x: auto; padding-bottom: 14px; -webkit-overflow-scrolling: touch; }
+.bracket { display: flex; align-items: stretch; min-width: 740px; }
+.round-col { flex: 1; display: flex; flex-direction: column; min-width: 130px; }
+.round-label { font-family: var(--heading-font); font-size: 0.85rem; letter-spacing: 2px; color: var(--muted); text-align: center; padding: 9px 0 12px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+.round-matches { flex: 1; display: flex; flex-direction: column; justify-content: space-around; padding: 6px 4px; gap: 5px; }
+.match-block { background: var(--surface); border: 1px solid var(--border); border-radius: 7px; overflow: hidden; transition: border-color 0.2s; }
+.match-block:hover { border-color: var(--blue); }
+.match-team { display: flex; align-items: center; gap: 6px; padding: 6px 8px; cursor: pointer; transition: background 0.15s; font-size: 0.72rem; font-weight: 500; border-bottom: 1px solid var(--border); }
+.match-team:last-child { border-bottom: none; }
+.match-team:hover { background: rgba(255,255,255,0.05); }
+.match-team.winner { background: rgba(232,197,71,0.1); color: var(--gold); font-weight: 700; }
+.match-team.tbd-team { color: var(--muted); font-style: italic; cursor: default; }
+.match-team.tbd-team:hover { background: none; }
+.match-flag { font-size: 0.9rem; }
+.match-odds-tag { margin-left: auto; font-size: 0.6rem; color: var(--muted); }
+
+/* CHAMPION */
+.champion-wrap { text-align: center; padding: 36px 20px 20px; }
+.trophy-icon { font-size: 4.5rem; animation: float 3s ease-in-out infinite; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+.champ-label { font-family: var(--heading-font); font-size: 1rem; letter-spacing: 4px; color: var(--muted); margin-top: 12px; }
+.champ-name { font-family: var(--heading-font); font-size: 3rem; color: var(--gold); letter-spacing: 3px; text-shadow: 0 0 30px rgba(245,200,66,0.4); }
+.champ-flag { font-size: 2.5rem; margin-top: 6px; }
+
+/* SUBMIT */
+.submit-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; max-width: 480px; margin: 28px auto 0; text-align: center; }
+.submit-box h3 { font-family: var(--heading-font); font-size: 1.4rem; letter-spacing: 2px; color: var(--accent); margin-bottom: 8px; }
+.submit-box p { font-size: 0.8rem; color: var(--muted); margin-bottom: 18px; }
+.submit-btn { background: var(--green); color: #000; border: none; border-radius: 8px; padding: 13px 40px; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 700; letter-spacing: 1px; cursor: pointer; transition: all 0.2s; text-transform: uppercase; }
+.submit-btn:hover { filter: brightness(1.1); }
+.submit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.submit-status { margin-top: 14px; font-size: 0.82rem; }
+.submit-status.ok { color: var(--green); }
+.submit-status.err { color: var(--red); }
+
+/* LEADERBOARD */
+.leaderboard-wrap { max-width: 700px; margin: 0 auto; }
+.lb-table { width: 100%; border-collapse: collapse; }
+.lb-table th { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+.lb-table td { padding: 10px 12px; border-bottom: 1px solid rgba(30,45,71,0.5); font-size: 0.85rem; vertical-align: middle; }
+.lb-table tr:hover td { background: rgba(255,255,255,0.02); }
+.rank-num { font-family: var(--heading-font); font-size: 1.1rem; color: var(--muted); }
+.rank-1 .rank-num { color: var(--gold); }
+.rank-2 .rank-num { color: var(--silver); }
+.rank-3 .rank-num { color: var(--bronze); }
+.player-cell { font-weight: 600; }
+.points-cell { font-family: var(--heading-font); font-size: 1.2rem; color: var(--accent); letter-spacing: 1px; }
+.lb-empty { text-align: center; padding: 40px; color: var(--muted); font-size: 0.85rem; }
+.lb-loading { text-align: center; padding: 30px; color: var(--muted); font-size: 0.82rem; }
+.delete-row-btn { background: none; border: 1px solid var(--border); border-radius: 4px; padding: 3px 8px; color: var(--muted); font-size: 0.7rem; cursor: pointer; display: none; }
+.delete-row-btn:hover { border-color: var(--red); color: var(--red); }
+.admin-active .delete-row-btn { display: inline-block; }
+
+/* IMPORT BOX — hidden until admin */
+.import-box { background: var(--surface); border: 1px solid var(--accent); border-radius: 12px; padding: 20px; margin-bottom: 24px; display: none; }
+.import-box.admin-visible { display: block; }
+.import-box h3 { font-family: var(--heading-font); font-size: 1.1rem; letter-spacing: 2px; color: var(--accent); margin-bottom: 8px; }
+.import-box p { font-size: 0.78rem; color: var(--muted); margin-bottom: 14px; }
+.import-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.file-input { display: none; }
+.file-label { background: var(--surface2); border: 1px solid var(--border); border-radius: 7px; padding: 9px 18px; font-size: 0.8rem; color: var(--text); cursor: pointer; transition: all 0.2s; }
+.file-label:hover { border-color: var(--accent); color: var(--accent); }
+.import-btn { background: var(--blue); color: #fff; border: none; border-radius: 7px; padding: 9px 20px; font-family: 'DM Sans', sans-serif; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.import-btn:hover { filter: brightness(1.15); }
+.import-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.import-status { font-size: 0.78rem; margin-top: 10px; }
+.import-status.ok { color: var(--green); }
+.import-status.err { color: var(--red); }
+.template-btn { background: none; border: 1px solid var(--border); border-radius: 7px; padding: 9px 18px; font-family: 'DM Sans', sans-serif; font-size: 0.8rem; color: var(--muted); cursor: pointer; transition: all 0.2s; }
+.template-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+/* SCORING INFO */
+.scoring-info { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.score-item { font-size: 0.74rem; color: var(--muted); }
+.score-item strong { color: var(--accent); }
+.hint { font-size: 0.73rem; color: var(--muted); text-align: center; margin-bottom: 14px; }
+
+/* STATUS BANNER */
+.status-banner { display: none; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; margin-bottom: 16px; font-size: 0.82rem; color: var(--text); text-align: center; }
+.status-banner.visible { display: block; }
+
+/* ============================================================
+   ADMIN PANEL
+   ============================================================ */
+.admin-badge { display: none; position: fixed; bottom: 18px; right: 18px; background: var(--accent); color: #000; font-family: var(--heading-font); font-size: 0.72rem; letter-spacing: 2px; padding: 6px 14px; border-radius: 20px; z-index: 500; cursor: pointer; box-shadow: 0 2px 12px rgba(232,197,71,0.4); }
+.admin-badge.visible { display: flex; align-items: center; gap: 6px; }
+
+/* PASSWORD OVERLAY */
+.admin-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+.admin-overlay.visible { display: flex; }
+.admin-dialog { background: var(--surface); border: 1px solid var(--accent); border-radius: 14px; padding: 28px; max-width: 320px; width: 90%; text-align: center; }
+.admin-dialog h3 { font-family: var(--heading-font); font-size: 1.4rem; letter-spacing: 2px; color: var(--accent); margin-bottom: 6px; }
+.admin-dialog p { font-size: 0.78rem; color: var(--muted); margin-bottom: 18px; }
+.admin-pw-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 11px 14px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.95rem; outline: none; text-align: center; letter-spacing: 3px; transition: border-color 0.2s; }
+.admin-pw-input:focus { border-color: var(--accent); }
+.admin-pw-input.wrong { border-color: var(--red); animation: shake 0.35s; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+.admin-pw-btns { display: flex; gap: 8px; margin-top: 12px; }
+.admin-confirm-btn { flex:1; background: var(--accent); color: #000; border: none; border-radius: 7px; padding: 11px; font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; }
+.admin-confirm-btn:hover { filter: brightness(1.1); }
+.admin-cancel-btn { background: none; border: 1px solid var(--border); border-radius: 7px; padding: 11px 18px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; }
+.admin-cancel-btn:hover { border-color: var(--muted); color: var(--text); }
+
+/* ADMIN PANEL DRAWER */
+.admin-panel { display: none; position: fixed; top: 0; right: 0; width: min(420px, 100vw); height: 100vh; background: #0d1425; border-left: 2px solid var(--accent); z-index: 900; overflow-y: auto; padding: 0 0 40px; box-shadow: -8px 0 40px rgba(0,0,0,0.6); }
+.admin-panel.open { display: block; }
+.admin-panel-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; background: var(--surface2); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; gap: 8px; flex-wrap: wrap; }
+.admin-panel-header h2 { font-family: var(--heading-font); font-size: 1.3rem; letter-spacing: 3px; color: var(--accent); }
+.admin-header-btns { display: flex; gap: 6px; }
+.admin-close-btn { background: none; border: 1px solid var(--border); border-radius: 6px; padding: 5px 12px; color: var(--muted); font-size: 0.78rem; cursor: pointer; transition: all 0.2s; }
+.admin-close-btn:hover { border-color: var(--muted); color: var(--text); }
+.admin-exit-btn { background: none; border: 1px solid var(--red); border-radius: 6px; padding: 5px 12px; color: var(--red); font-size: 0.78rem; cursor: pointer; transition: all 0.2s; }
+.admin-exit-btn:hover { background: var(--red); color: #fff; }
+.admin-save-btn { background: var(--green); border: none; border-radius: 6px; padding: 5px 14px; color: #000; font-family: 'DM Sans', sans-serif; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+.admin-save-btn:hover { filter: brightness(1.1); }
+
+.admin-section { padding: 18px 20px; border-bottom: 1px solid var(--border); }
+.admin-section h3 { font-family: var(--heading-font); font-size: 0.95rem; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 14px; }
+.admin-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.admin-label { font-size: 0.78rem; color: var(--muted); min-width: 110px; }
+.admin-input { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.85rem; outline: none; transition: border-color 0.2s; flex: 1; min-width: 0; }
+.admin-input:focus { border-color: var(--accent); }
+.admin-color-input { width: 44px; height: 34px; padding: 2px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface2); cursor: pointer; }
+.admin-apply-btn { background: var(--accent); color: #000; border: none; border-radius: 6px; padding: 8px 16px; font-family: 'DM Sans', sans-serif; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.2s; }
+.admin-apply-btn:hover { filter: brightness(1.1); }
+.admin-apply-btn.green { background: var(--green); }
+.admin-apply-btn.red { background: var(--red); color: #fff; }
+.admin-apply-btn.blue { background: var(--blue); color: #fff; }
+
+.score-editor { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.score-field { display: flex; flex-direction: column; gap: 4px; }
+.score-field label { font-size: 0.7rem; color: var(--muted); }
+.score-field input { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.85rem; outline: none; text-align: center; transition: border-color 0.2s; }
+.score-field input:focus { border-color: var(--accent); }
+
+.font-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+.font-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 7px 14px; color: var(--text); font-size: 0.82rem; cursor: pointer; transition: all 0.2s; }
+.font-btn:hover { border-color: var(--accent); }
+.font-btn.active { border-color: var(--accent); background: rgba(232,197,71,0.1); color: var(--accent); }
+
+.deadline-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.deadline-status { font-size: 0.75rem; margin-top: 6px; }
+.deadline-status.locked { color: var(--red); }
+.deadline-status.open { color: var(--green); }
+
+.export-btn { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 7px; padding: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.82rem; cursor: pointer; transition: all 0.2s; text-align: left; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.export-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.banner-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.85rem; outline: none; margin-bottom: 8px; transition: border-color 0.2s; }
+.banner-input:focus { border-color: var(--accent); }
+
+/* overlay for admin panel backdrop on mobile */
+.admin-backdrop { display: none; position: fixed; inset: 0; z-index: 800; }
+.admin-backdrop.visible { display: block; }
+</style>
+</head>
+<body>
+
+<!-- ADMIN PASSWORD OVERLAY -->
+<div class="admin-overlay" id="admin-overlay">
+  <div class="admin-dialog">
+    <h3>Admin Pristup</h3>
+    <p>Unesite administratorsku lozinku</p>
+    <input class="admin-pw-input" id="admin-pw-input" type="password" placeholder="••••••••" maxlength="30"/>
+    <div class="admin-pw-btns">
+      <button class="admin-cancel-btn" onclick="closeAdminOverlay()">Odustani</button>
+      <button class="admin-confirm-btn" onclick="checkAdminPw()">Prijava →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL DRAWER -->
+<div class="admin-backdrop" id="admin-backdrop" onclick="closeAdminPanel()"></div>
+<div class="admin-panel" id="admin-panel">
+  <div class="admin-panel-header">
+    <h2>⚙ Admin Panel</h2>
+    <div class="admin-header-btns">
+      <button class="admin-save-btn" onclick="saveAndExport()">💾 Spremi & Preuzmi</button>
+      <button class="admin-close-btn" onclick="closeAdminPanel()">Zatvori</button>
+      <button class="admin-exit-btn" onclick="exitAdminMode()">Odjava</button>
+    </div>
+  </div>
+
+  <!-- 1. APPEARANCE -->
+  <div class="admin-section">
+    <h3>Izgled</h3>
+    <div class="admin-row">
+      <span class="admin-label">Boja naglaska</span>
+      <input type="color" class="admin-color-input" id="color-accent" value="#e8c547"/>
+      <button class="admin-apply-btn" onclick="applyColor('accent', document.getElementById('color-accent').value)">Primijeni</button>
+    </div>
+    <div class="admin-row">
+      <span class="admin-label">Pozadina</span>
+      <input type="color" class="admin-color-input" id="color-bg" value="#090d18"/>
+      <button class="admin-apply-btn" onclick="applyColor('bg', document.getElementById('color-bg').value)">Primijeni</button>
+    </div>
+    <div class="admin-row">
+      <span class="admin-label">Površina</span>
+      <input type="color" class="admin-color-input" id="color-surface" value="#101623"/>
+      <button class="admin-apply-btn" onclick="applyColor('surface', document.getElementById('color-surface').value)">Primijeni</button>
+    </div>
+    <div class="admin-row">
+      <span class="admin-label">Font naslova</span>
+    </div>
+    <div class="font-picker" id="font-picker">
+      <button class="font-btn active" onclick="applyFont('Bebas Neue')" style="font-family:'Bebas Neue'">Bebas Neue</button>
+      <button class="font-btn" onclick="applyFont('Oswald')" style="font-family:'Oswald'">Oswald</button>
+      <button class="font-btn" onclick="applyFont('Syne')" style="font-family:'Syne'">Syne</button>
+      <button class="font-btn" onclick="applyFont('Space Grotesk')" style="font-family:'Space Grotesk'">Space Grotesk</button>
+    </div>
+    <div style="margin-top:10px">
+      <button class="admin-apply-btn" style="width:100%" onclick="resetAppearance()">↺ Vrati na zadano</button>
+    </div>
+    <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+      <div style="font-size:0.72rem;color:var(--muted);margin-bottom:10px;letter-spacing:1px;text-transform:uppercase">Isticanje Top 2 u grupama</div>
+      <div class="admin-row">
+        <span class="admin-label">1. mjesto boja</span>
+        <input type="color" class="admin-color-input" id="hl1-color" value="#e8c547"/>
+        <input type="range" min="0" max="30" value="12" id="hl1-opacity" style="flex:1;accent-color:var(--accent)" oninput="applyHighlight()"/>
+        <span id="hl1-opacity-label" style="font-size:0.72rem;color:var(--muted);min-width:28px">12%</span>
+      </div>
+      <div class="admin-row">
+        <span class="admin-label">2. mjesto boja</span>
+        <input type="color" class="admin-color-input" id="hl2-color" value="#a0aec0"/>
+        <input type="range" min="0" max="30" value="10" id="hl2-opacity" style="flex:1;accent-color:var(--accent)" oninput="applyHighlight()"/>
+        <span id="hl2-opacity-label" style="font-size:0.72rem;color:var(--muted);min-width:28px">10%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. TEXT -->
+  <div class="admin-section">
+    <h3>Tekstovi</h3>
+    <div class="admin-row">
+      <span class="admin-label">Glavni naslov</span>
+      <input class="admin-input" id="txt-title" value="Svjetsko Prvenstvo 2026"/>
+      <button class="admin-apply-btn" onclick="applyText('hero-title', 'txt-title')">✓</button>
+    </div>
+    <div class="admin-row">
+      <span class="admin-label">Podnaslov</span>
+      <input class="admin-input" id="txt-sub" value="Prediktor Turnira"/>
+      <button class="admin-apply-btn" onclick="applyText('hero-sub', 'txt-sub')">✓</button>
+    </div>
+    <div class="admin-row">
+      <span class="admin-label">Gumb Start</span>
+      <input class="admin-input" id="txt-start" value="Počni predviđati →"/>
+      <button class="admin-apply-btn" onclick="document.querySelector('.start-btn').textContent=document.getElementById('txt-start').value">✓</button>
+    </div>
+  </div>
+
+  <!-- 3. SCORING RULES -->
+  <div class="admin-section">
+    <h3>Pravila Bodovanja</h3>
+    <div class="score-editor">
+      <div class="score-field"><label>Grupna faza (po poziciji)</label><input type="number" id="sc-group" value="1" min="0" max="10"/></div>
+      <div class="score-field"><label>Osmina finala</label><input type="number" id="sc-r32" value="1" min="0" max="10"/></div>
+      <div class="score-field"><label>Šesnaestina finala</label><input type="number" id="sc-r16" value="2" min="0" max="10"/></div>
+      <div class="score-field"><label>Četvrtfinale</label><input type="number" id="sc-qf" value="3" min="0" max="10"/></div>
+      <div class="score-field"><label>Polufinale</label><input type="number" id="sc-sf" value="4" min="0" max="10"/></div>
+      <div class="score-field"><label>Finale</label><input type="number" id="sc-final" value="5" min="0" max="10"/></div>
+      <div class="score-field"><label>Bonus prvak</label><input type="number" id="sc-champ" value="10" min="0" max="50"/></div>
+    </div>
+    <button class="admin-apply-btn green" style="margin-top:12px;width:100%" onclick="applyScoringRules()">Spremi pravila bodovanja</button>
+    <button class="admin-apply-btn blue" style="margin-top:6px;width:100%" onclick="saveScoringToCloud()">☁ Spremi u oblak</button>
+    <div id="score-status" style="font-size:0.75rem;color:var(--green);margin-top:6px;display:none">✅ Ažurirano!</div>
+  </div>
+
+  <!-- 4. DEADLINE -->
+  <div class="admin-section">
+    <h3>Rok Predaje</h3>
+    <p style="font-size:0.75rem;color:var(--muted);margin-bottom:10px">Nakon ovog datuma prijave su zaključane. Ostavite prazno za otvoreno.</p>
+    <div class="deadline-row">
+      <input type="datetime-local" class="admin-input" id="deadline-input" style="flex:1"/>
+      <button class="admin-apply-btn" onclick="applyDeadline()">Postavi</button>
+      <button class="admin-apply-btn red" onclick="clearDeadline()">Briši</button>
+      <button class="admin-apply-btn blue" onclick="saveDeadlineToCloud()">☁</button>
+    </div>
+    <div class="deadline-status" id="deadline-status"></div>
+  </div>
+
+  <!-- 5. STATUS BANNER -->
+  <div class="admin-section">
+    <h3>Poruka na Ljestvici</h3>
+    <p style="font-size:0.75rem;color:var(--muted);margin-bottom:10px">Prikazuje se kao banner iznad ljestvice (npr. "Grupna faza završena").</p>
+    <input class="banner-input" id="banner-input" placeholder="npr. Grupna faza završena 🎉"/>
+    <div style="display:flex;gap:8px">
+      <button class="admin-apply-btn" style="flex:1" onclick="applyBanner()">Prikaži poruku</button>
+      <button class="admin-apply-btn red" onclick="clearBanner()">Ukloni</button>
+      <button class="admin-apply-btn blue" onclick="saveBannerToCloud()">☁</button>
+    </div>
+  </div>
+
+  <!-- 6. RESULTS IMPORT -->
+  <div class="admin-section">
+    <h3>Uvoz Rezultata</h3>
+    <p style="font-size:0.75rem;color:var(--muted);margin-bottom:12px">Preuzmite predložak, ispunite stvarne rezultate i uvezite za automatski izračun bodova.</p>
+    <button class="export-btn" onclick="downloadTemplate()">⬇ Preuzmi predložak (CSV)</button>
+    <div class="import-row">
+      <label class="file-label" for="results-file">📂 Odaberi datoteku</label>
+      <input type="file" id="results-file" class="file-input" accept=".csv" onchange="onResultsFileSelected(this)"/>
+      <button class="import-btn" id="import-btn" disabled onclick="importResults()">Učitaj lokalno</button>
+    </div>
+    <button class="admin-apply-btn green" style="margin-top:10px;width:100%" onclick="saveResultsToCloud()">☁ Spremi rezultate u oblak</button>
+    <div class="import-status" id="import-status"></div>
+  </div>
+
+  <!-- 7. EXPORT -->
+  <div class="admin-section">
+    <h3>Izvoz Podataka</h3>
+    <button class="export-btn" onclick="exportAllPredictions()">📥 Preuzmi sva predviđanja (CSV)</button>
+  </div>
+
+  <!-- 8. DANGER ZONE -->
+  <div class="admin-section">
+    <h3>Opasna Zona</h3>
+    <p style="font-size:0.75rem;color:var(--muted);margin-bottom:10px">Brisanje se ne može poništiti.</p>
+    <div class="admin-row">
+      <input class="admin-input" id="delete-player-input" placeholder="Ime igrača za brisanje..."/>
+      <button class="admin-apply-btn red" onclick="deletePlayer()">Briši</button>
+    </div>
+    <div id="delete-status" style="font-size:0.75rem;margin-top:6px"></div>
+  </div>
+</div>
+
+<!-- ADMIN BADGE (shown when logged in) -->
+<div class="admin-badge" id="admin-badge" onclick="openAdminPanel()">⚙ ADMIN</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-title" id="hero-title">Svjetsko Prvenstvo 2026</div>
+  <div class="hero-sub" id="hero-sub">Prediktor Turnira</div>
+  <div class="hosts">
+    <span class="host-badge">🇺🇸 SAD</span>
+    <span class="host-badge">🇨🇦 Kanada</span>
+    <span class="host-badge">🇲🇽 Meksiko</span>
+    <span class="host-badge">11. lipnja – 19. srpnja 2026.</span>
+  </div>
+</div>
+
+<div class="stage-nav">
+  <button class="stage-btn active" data-stage="groups">Grupna faza</button>
+  <button class="stage-btn locked" data-stage="third" id="tab-third">Treći (Top 8)</button>
+  <button class="stage-btn locked" data-stage="r32" id="tab-r32">Osmina finala</button>
+  <button class="stage-btn locked" data-stage="r16" id="tab-r16">Šesnaestina</button>
+  <button class="stage-btn locked" data-stage="qf" id="tab-qf">Četvrtfinale</button>
+  <button class="stage-btn locked" data-stage="sf" id="tab-sf">Polufinale</button>
+  <button class="stage-btn locked" data-stage="final" id="tab-final">Finale</button>
+  <button class="stage-btn locked" data-stage="leaderboard" id="tab-lb">Ljestvica</button>
+</div>
+
+<div class="main">
+
+  <!-- GROUPS -->
+  <div class="stage-panel active" id="panel-groups">
+    <div id="player-entry">
+      <div class="player-box">
+        <h2>Dobrodošli!</h2>
+        <p>Stavi svoje ime.</p>
+        <input class="player-input" id="player-name-input" type="text" placeholder="Vaše ime..." maxlength="30"/>
+        <button class="start-btn" onclick="startPredicting()">Počni predviđati →</button>
+      </div>
+    </div>
+    <div id="groups-content" style="display:none">
+      <div class="section-head">
+        <div>
+          <h2>Grupna faza</h2>
+          <p>Povuci timove da ih poredaš unutar svake grupe (1.–4. mjesto)</p>
+        </div>
+        <button class="reset-btn" onclick="resetGroups()">Resetiraj</button>
+      </div>
+      <div class="scoring-info" id="scoring-info-display">
+        <span class="score-item">Grupna faza: <strong id="si-group">1 bod</strong> po poziciji</span>
+        <span class="score-item">Prva nokaut faza: <strong id="si-r32">1 bod</strong> po timu</span>
+        <span class="score-item">Osmina finala: <strong id="si-r16">2 boda</strong> po timu</span>
+        <span class="score-item">Četvrtfinale: <strong id="si-qf">3 boda</strong> po timu</span>
+        <span class="score-item">Polufinale: <strong id="si-sf">4 boda</strong> po timu</span>
+        <span class="score-item">Finale: <strong id="si-final">5 bodova</strong> po timu</span>
+        <span class="score-item">Točan pobjednik: <strong id="si-champ">+10 bodova</strong></span>
+        <span class="score-item">Izjednačenje: šok koeficijent</span>
+      </div>
+      <div class="progress-row">
+        <div class="progress-track"><div class="progress-fill" id="group-progress" style="width:0%"></div></div>
+        <span class="progress-label" id="group-progress-label">Premjesti timove za poredak</span>
+      </div>
+      <div class="groups-grid" id="groups-grid"></div>
+      <div class="advance-bar">
+        <button class="advance-btn" id="btn-groups-advance" onclick="advanceToThird()">Nastavi na treća mjesta →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- THIRD PLACE -->
+  <div class="stage-panel" id="panel-third">
+    <div class="section-head"><div><h2>Treća mjesta – Top 8</h2><p>Odaberi točno 8 (na kurcu te nosam) trećeplasiranih ekipa koje prolaze dalje</p></div></div>
+    <div class="hint">Klikni za odabir · Potrebno točno 8 (na kurcu te nosam)</div>
+    <div class="progress-row">
+      <div class="progress-track"><div class="progress-fill" id="third-progress" style="width:0%"></div></div>
+      <span class="progress-label" id="third-progress-label">0 / 8 odabrano</span>
+    </div>
+    <div class="third-grid" id="third-grid"></div>
+    <div class="advance-bar">
+      <button class="advance-btn" id="btn-third-advance" disabled onclick="advanceToR32()">Nastavi na prvu nokaut fazu →</button>
+    </div>
+  </div>
+
+  <!-- R32 -->
+  <div class="stage-panel" id="panel-r32">
+    <div class="section-head"><div><h2>Prva nokaut faza (1/32)</h2><p>Klikni na tim koji pobjeđuje</p></div></div>
+    <div class="bracket-wrap"><div class="bracket" id="bracket-r32"></div></div>
+    <div class="advance-bar"><button class="advance-btn" id="btn-r32-advance" disabled onclick="advanceRound('r32','r16')">Nastavi na osminu finala →</button></div>
+  </div>
+
+  <!-- R16 -->
+  <div class="stage-panel" id="panel-r16">
+    <div class="section-head"><div><h2>Osmina finala (1/16)</h2><p>Klikni na tim koji pobjeđuje</p></div></div>
+    <div class="bracket-wrap"><div class="bracket" id="bracket-r16"></div></div>
+    <div class="advance-bar"><button class="advance-btn" id="btn-r16-advance" disabled onclick="advanceRound('r16','qf')">Nastavi na četvrtfinale →</button></div>
+  </div>
+
+  <!-- QF -->
+  <div class="stage-panel" id="panel-qf">
+    <div class="section-head"><div><h2>Četvrtfinale</h2><p>Klikni na tim koji pobjeđuje</p></div></div>
+    <div class="bracket-wrap"><div class="bracket" id="bracket-qf"></div></div>
+    <div class="advance-bar"><button class="advance-btn" id="btn-qf-advance" disabled onclick="advanceRound('qf','sf')">Nastavi na polufinale →</button></div>
+  </div>
+
+  <!-- SF -->
+  <div class="stage-panel" id="panel-sf">
+    <div class="section-head"><div><h2>Polufinale</h2><p>Klikni na tim koji pobjeđuje</p></div></div>
+    <div class="bracket-wrap"><div class="bracket" id="bracket-sf"></div></div>
+    <div class="advance-bar"><button class="advance-btn" id="btn-sf-advance" disabled onclick="advanceRound('sf','final')">Nastavi na finale →</button></div>
+  </div>
+
+  <!-- FINAL -->
+  <div class="stage-panel" id="panel-final">
+    <div class="section-head"><div><h2>Finale</h2><p>Tko osvaja Svjetsko Prvenstvo 2026?</p></div></div>
+    <div class="hint">Klikni na tim koji  postaje prvak</div>
+    <div class="bracket-wrap"><div class="bracket" id="bracket-final"></div></div>
+    <div id="champion-wrap"></div>
+    <div class="submit-box" id="submit-box" style="display:none">
+      <h3>Predviđanja pohranjena!</h3>
+      <p>Vidljiva su na ljestvici.<br><strong id="submit-player-name"></strong></p>
+      <div class="submit-status" id="submit-status"></div>
+      <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+        <p style="font-size:0.78rem;color:var(--muted);margin-bottom:10px">Preuzmi svoja predviđanja kao sliku</p>
+        <button class="submit-btn" style="background:var(--blue);color:#fff" onclick="downloadPredictionPNG()">📸 Preuzmi predviđanja kao sliku</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="stage-panel" id="panel-leaderboard">
+    <div class="section-head">
+      <div><h2>Ljestvica</h2><p>Bodovi se ažuriraju uvozom stvarnih rezultata</p></div>
+      <button class="reset-btn" onclick="loadLeaderboard()">↻ Osvježi</button>
+    </div>
+    <div class="status-banner" id="status-banner"></div>
+    <div class="leaderboard-wrap">
+      <div id="lb-content" class="lb-loading">Kliknite "Osvježi" za učitavanje...</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+
+// roundRect polyfill for older browsers
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r) {
+    if(typeof r === 'number') r=[r,r,r,r];
+    else if(Array.isArray(r)) { while(r.length<4) r.push(r[r.length-1]); }
+    else r=[0,0,0,0];
+    this.moveTo(x+r[0],y);
+    this.lineTo(x+w-r[1],y); this.arcTo(x+w,y,x+w,y+r[1],r[1]);
+    this.lineTo(x+w,y+h-r[2]); this.arcTo(x+w,y+h,x+w-r[2],y+h,r[2]);
+    this.lineTo(x+r[3],y+h); this.arcTo(x,y+h,x,y+h-r[3],r[3]);
+    this.lineTo(x,y+r[0]); this.arcTo(x,y,x+r[0],y,r[0]);
+    this.closePath();
+    return this;
+  };
+}
+// ============================================================
+// CONFIG
+// ============================================================
+const SHEETS_URL = "https://script.google.com/macros/s/AKfycbxgih40jm9U8SMn8PUjjq_-1Tn2dmjeFLB5CxWlS6ffZAJdmFcl3xtXnJgJO32Utemr/exec";
+const ADMIN_PASSWORD = "šifra123";
+
+// ============================================================
+// SCORING RULES (editable via admin)
+// ============================================================
+let SCORING = { group:1, r32:1, r16:2, qf:3, sf:4, final:5, champion:10 };
+
+// ============================================================
+// TEAMS + ODDS
+// ============================================================
+const TEAMS = {
+  "Meksiko":             {f:"🇲🇽", odds:{qualify:1.13,champion:71}},
+  "Južna Afrika":        {f:"🇿🇦", odds:{qualify:2.5, champion:801}},
+  "Južna Koreja":        {f:"🇰🇷", odds:{qualify:1.3, champion:351}},
+  "Češka":               {f:"🇨🇿", odds:{qualify:1.21,champion:151}},
+  "Kanada":              {f:"🇨🇦", odds:{qualify:1.2, champion:201}},
+  "Bosna i Hercegovina": {f:"🇧🇦", odds:{qualify:1.21,champion:251}},
+  "Katar":               {f:"🇶🇦", odds:{qualify:4.0, champion:1001}},
+  "Švicarska":           {f:"🇨🇭", odds:{qualify:1.06,champion:101}},
+  "Brazil":              {f:"🇧🇷", odds:{qualify:1.01,champion:9.5}},
+  "Maroko":              {f:"🇲🇦", odds:{qualify:1.1, champion:61}},
+  "Haiti":               {f:"🇭🇹", odds:{qualify:8.0, champion:1501}},
+  "Škotska":             {f:"🏴󠁧󠁢󠁳󠁣󠁴󠁿", odds:{qualify:1.43,champion:201}},
+  "SAD":                 {f:"🇺🇸", odds:{qualify:1.17,champion:66}},
+  "Paragvaj":            {f:"🇵🇾", odds:{qualify:1.54,champion:201}},
+  "Australija":          {f:"🇦🇺", odds:{qualify:2.0, champion:451}},
+  "Turska":              {f:"🇹🇷", odds:{qualify:1.2, champion:66}},
+  "Njemačka":            {f:"🇩🇪", odds:{qualify:1.01,champion:15}},
+  "Curaçao":             {f:"🇨🇼", odds:{qualify:9.0, champion:1501}},
+  "Obala Bjelokosti":    {f:"🇨🇮", odds:{qualify:1.27,champion:251}},
+  "Ekvador":             {f:"🇪🇨", odds:{qualify:1.11,champion:81}},
+  "Nizozemska":          {f:"🇳🇱", odds:{qualify:1.07,champion:21}},
+  "Japan":               {f:"🇯🇵", odds:{qualify:1.29,champion:51}},
+  "Švedska":             {f:"🇸🇪", odds:{qualify:1.4, champion:81}},
+  "Tunis":               {f:"🇹🇳", odds:{qualify:2.2, champion:501}},
+  "Belgija":             {f:"🇧🇪", odds:{qualify:1.05,champion:36}},
+  "Egipat":              {f:"🇪🇬", odds:{qualify:1.32,champion:301}},
+  "Iran":                {f:"🇮🇷", odds:{qualify:1.43,champion:301}},
+  "Novi Zeland":         {f:"🇳🇿", odds:{qualify:2.75,champion:1001}},
+  "Španjolska":          {f:"🇪🇸", odds:{qualify:1.01,champion:5.5}},
+  "Cabo Verde":          {f:"🇨🇻", odds:{qualify:3.25,champion:1001}},
+  "Saudijska Arabija":   {f:"🇸🇦", odds:{qualify:2.2, champion:1001}},
+  "Urugvaj":             {f:"🇺🇾", odds:{qualify:1.13,champion:66}},
+  "Francuska":           {f:"🇫🇷", odds:{qualify:1.02,champion:7}},
+  "Senegal":             {f:"🇸🇳", odds:{qualify:1.5, champion:101}},
+  "Norveška":            {f:"🇳🇴", odds:{qualify:1.17,champion:29}},
+  "Irak":                {f:"🇮🇶", odds:{qualify:4.5, champion:1001}},
+  "Argentina":           {f:"🇦🇷", odds:{qualify:1.01,champion:9.5}},
+  "Alžir":               {f:"🇩🇿", odds:{qualify:1.4, champion:351}},
+  "Austrija":            {f:"🇦🇹", odds:{qualify:1.29,champion:101}},
+  "Jordan":              {f:"🇯🇴", odds:{qualify:3.75,champion:1501}},
+  "Portugal":            {f:"🇵🇹", odds:{qualify:1.02,champion:12}},
+  "DR Kongo":            {f:"🇨🇩", odds:{qualify:1.65,champion:701}},
+  "Kolumbija":           {f:"🇨🇴", odds:{qualify:1.13,champion:41}},
+  "Uzbekistan":          {f:"🇺🇿", odds:{qualify:2.9, champion:1501}},
+  "Engleska":            {f:"🏴󠁧󠁢󠁥󠁮󠁧󠁿", odds:{qualify:1.01,champion:7}},
+  "Hrvatska":            {f:"🇭🇷", odds:{qualify:1.21,champion:91}},
+  "Gana":                {f:"🇬🇭", odds:{qualify:1.65,champion:351}},
+  "Panama":              {f:"🇵🇦", odds:{qualify:3.2, champion:1001}},
+};
+
+const ROUND_ODDS = {
+  "Španjolska":{qf:1.62,sf:2.0,final:3.2,champion:5.5},
+  "Francuska":{qf:1.74,sf:2.3,final:4.0,champion:7.0},
+  "Engleska":{qf:1.69,sf:2.4,final:4.0,champion:7.0},
+  "Brazil":{qf:1.83,sf:2.8,final:4.6,champion:9.5},
+  "Argentina":{qf:1.91,sf:2.9,final:5.0,champion:9.5},
+  "Portugal":{qf:2.0,sf:3.0,final:6.0,champion:12.0},
+  "Njemačka":{qf:2.3,sf:3.6,final:6.5,champion:15.0},
+  "Nizozemska":{qf:2.8,sf:5.5,final:10.0,champion:21.0},
+  "Norveška":{qf:3.6,sf:6.5,final:13.0,champion:29.0},
+  "Belgija":{qf:2.5,sf:6.0,final:13.0,champion:36.0},
+  "Kolumbija":{qf:3.8,sf:8.0,final:19.0,champion:41.0},
+  "Japan":{qf:5.0,sf:12.0,final:26.0,champion:51.0},
+  "Maroko":{qf:4.5,sf:11.0,final:23.0,champion:61.0},
+  "SAD":{qf:3.75,sf:9.5,final:19.0,champion:66.0},
+  "Urugvaj":{qf:4.0,sf:7.5,final:21.0,champion:66.0},
+  "Turska":{qf:4.0,sf:10.0,final:26.0,champion:66.0},
+  "Meksiko":{qf:4.5,sf:13.0,final:26.0,champion:71.0},
+  "Ekvador":{qf:6.5,sf:15.0,final:36.0,champion:81.0},
+  "Švedska":{qf:7.5,sf:15.0,final:51.0,champion:81.0},
+  "Hrvatska":{qf:5.0,sf:11.0,final:29.0,champion:91.0},
+  "Švicarska":{qf:3.75,sf:9.5,final:19.0,champion:101.0},
+  "Austrija":{qf:8.0,sf:17.0,final:41.0,champion:101.0},
+  "Senegal":{qf:7.5,sf:19.0,final:41.0,champion:101.0},
+  "Češka":{qf:8.5,sf:26.0,final:81.0,champion:151.0},
+  "Kanada":{qf:5.5,sf:17.0,final:41.0,champion:201.0},
+  "Paragvaj":{qf:9.0,sf:26.0,final:66.0,champion:201.0},
+  "Škotska":{qf:9.0,sf:29.0,final:81.0,champion:201.0},
+  "Obala Bjelokosti":{qf:11.0,sf:29.0,final:81.0,champion:251.0},
+  "Bosna i Hercegovina":{qf:9.5,sf:31.0,final:81.0,champion:251.0},
+  "Egipat":{qf:10.0,sf:31.0,final:81.0,champion:301.0},
+  "Iran":{qf:null,sf:null,final:null,champion:301.0},
+  "Alžir":{qf:9.0,sf:21.0,final:66.0,champion:351.0},
+  "Južna Koreja":{qf:7.5,sf:29.0,final:66.0,champion:351.0},
+  "Gana":{qf:13.0,sf:31.0,final:81.0,champion:351.0},
+  "Australija":{qf:17.0,sf:66.0,final:101.0,champion:451.0},
+  "Tunis":{qf:21.0,sf:81.0,final:201.0,champion:501.0},
+  "DR Kongo":{qf:17.0,sf:41.0,final:151.0,champion:701.0},
+  "Južna Afrika":{qf:21.0,sf:101.0,final:251.0,champion:801.0},
+  "Saudijska Arabija":{qf:23.0,sf:81.0,final:251.0,champion:1001.0},
+  "Panama":{qf:31.0,sf:101.0,final:251.0,champion:1001.0},
+  "Katar":{qf:36.0,sf:151.0,final:251.0,champion:1001.0},
+  "Novi Zeland":{qf:41.0,sf:251.0,final:301.0,champion:1001.0},
+  "Irak":{qf:66.0,sf:101.0,final:401.0,champion:1001.0},
+  "Cabo Verde":{qf:51.0,sf:251.0,final:501.0,champion:1001.0},
+  "Uzbekistan":{qf:36.0,sf:101.0,final:301.0,champion:1501.0},
+  "Jordan":{qf:51.0,sf:251.0,final:501.0,champion:1501.0},
+  "Haiti":{qf:151.0,sf:501.0,final:501.0,champion:1501.0},
+  "Curaçao":{qf:151.0,sf:501.0,final:501.0,champion:1501.0},
+};
+
+function getOddsCoeff(name, stage) {
+  if (stage==='qualify') return TEAMS[name]?.odds?.qualify||2;
+  const v = ROUND_ODDS[name]?.[stage];
+  return (v !== null && v !== undefined) ? v : null;
+}
+function oddsClass(val) {
+  if (val<=1.15) return 'favourite';
+  if (val>=8)   return 'long-shot';
+  return 'neutral';
+}
+
+// ============================================================
+// GROUPS
+// ============================================================
+const GROUPS = [
+  {id:'A',teams:["Meksiko","Južna Afrika","Južna Koreja","Češka"]},
+  {id:'B',teams:["Kanada","Bosna i Hercegovina","Katar","Švicarska"]},
+  {id:'C',teams:["Brazil","Maroko","Haiti","Škotska"]},
+  {id:'D',teams:["SAD","Paragvaj","Australija","Turska"]},
+  {id:'E',teams:["Njemačka","Curaçao","Obala Bjelokosti","Ekvador"]},
+  {id:'F',teams:["Nizozemska","Japan","Švedska","Tunis"]},
+  {id:'G',teams:["Belgija","Egipat","Iran","Novi Zeland"]},
+  {id:'H',teams:["Španjolska","Cabo Verde","Saudijska Arabija","Urugvaj"]},
+  {id:'I',teams:["Francuska","Senegal","Norveška","Irak"]},
+  {id:'J',teams:["Argentina","Alžir","Austrija","Jordan"]},
+  {id:'K',teams:["Portugal","DR Kongo","Kolumbija","Uzbekistan"]},
+  {id:'L',teams:["Engleska","Hrvatska","Gana","Panama"]},
+];
+
+let groupOrder = {};
+GROUPS.forEach(g=>{ groupOrder[g.id]=[...g.teams]; });
+let playerName = '';
+let selectedThird = [];
+let knockoutData = {r32:[],r16:[],qf:[],sf:[],final:[]};
+let resultsFile = null;
+let realResults = null;
+let submissionsCache = [];
+let deadlineDate = null;
+let isAdminMode = false;
+
+// ============================================================
+// ADMIN — SHORTCUT Ctrl+Shift+A
+// ============================================================
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey||e.metaKey) && e.shiftKey && e.key==='A') {
+    e.preventDefault();
+    if (isAdminMode) openAdminPanel();
+    else openAdminOverlay();
+  }
+});
+
+function openAdminOverlay() {
+  document.getElementById('admin-overlay').classList.add('visible');
+  setTimeout(()=>document.getElementById('admin-pw-input').focus(), 100);
+}
+function closeAdminOverlay() {
+  document.getElementById('admin-overlay').classList.remove('visible');
+  document.getElementById('admin-pw-input').value='';
+  document.getElementById('admin-pw-input').classList.remove('wrong');
+}
+document.getElementById('admin-pw-input').addEventListener('keydown', e=>{ if(e.key==='Enter') checkAdminPw(); });
+
+function checkAdminPw() {
+  const val = document.getElementById('admin-pw-input').value;
+  if (val === ADMIN_PASSWORD) {
+    isAdminMode = true;
+    closeAdminOverlay();
+    document.getElementById('admin-badge').classList.add('visible');
+    openAdminPanel();
+    updateDeadlineStatus();
+  } else {
+    const inp = document.getElementById('admin-pw-input');
+    inp.classList.add('wrong');
+    inp.value='';
+    setTimeout(()=>inp.classList.remove('wrong'), 400);
+  }
+}
+
+function openAdminPanel() {
+  document.getElementById('admin-panel').classList.add('open');
+  document.getElementById('admin-backdrop').classList.add('visible');
+  document.getElementById('lb-content').closest('.stage-panel') && document.getElementById('lb-content').parentElement.classList.add('admin-active');
+}
+function closeAdminPanel() {
+  document.getElementById('admin-panel').classList.remove('open');
+  document.getElementById('admin-backdrop').classList.remove('visible');
+}
+
+// ============================================================
+// ADMIN ACTIONS — APPEARANCE
+// ============================================================
+const DEFAULT_COLORS = { accent:'#e8c547', bg:'#090d18', surface:'#101623' };
+
+function applyColor(name, value) {
+  const map = { accent:'--accent', bg:'--bg', surface:'--surface' };
+  document.documentElement.style.setProperty(map[name], value);
+  if (name==='accent') {
+    document.documentElement.style.setProperty('--gold', value);
+  }
+}
+
+function applyFont(fontName) {
+  document.documentElement.style.setProperty('--heading-font', `'${fontName}', sans-serif`);
+  document.querySelectorAll('.font-btn').forEach(b=>{
+    b.classList.toggle('active', b.textContent.trim()===fontName);
+  });
+}
+
+function resetAppearance() {
+  Object.entries(DEFAULT_COLORS).forEach(([k,v])=>{
+    applyColor(k,v);
+    document.getElementById('color-'+k).value=v;
+  });
+  applyFont('Bebas Neue');
+  document.documentElement.style.setProperty('--gold','#f5c842');
+  document.getElementById('hl1-opacity').value=12;
+  document.getElementById('hl2-opacity').value=10;
+  document.getElementById('hl1-color').value='#e8c547';
+  document.getElementById('hl2-color').value='#a0aec0';
+  applyHighlight();
+}
+
+function applyHighlight() {
+  const c1 = document.getElementById('hl1-color').value;
+  const o1 = parseInt(document.getElementById('hl1-opacity').value);
+  const c2 = document.getElementById('hl2-color').value;
+  const o2 = parseInt(document.getElementById('hl2-opacity').value);
+  document.getElementById('hl1-opacity-label').textContent = o1+'%';
+  document.getElementById('hl2-opacity-label').textContent = o2+'%';
+  // Convert hex + opacity to rgba
+  const hexToRgba = (hex, pct) => {
+    const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+    return `rgba(${r},${g},${b},${pct/100})`;
+  };
+  document.documentElement.style.setProperty('--hl1-color', hexToRgba(c1, o1));
+  document.documentElement.style.setProperty('--hl2-color', hexToRgba(c2, o2));
+}
+
+function applyText(elClass, inputId) {
+  const val = document.getElementById(inputId).value;
+  document.getElementById(elClass).textContent = val;
+}
+
+// ============================================================
+// ADMIN ACTIONS — SCORING
+// ============================================================
+function applyScoringRules() {
+  SCORING.group    = parseInt(document.getElementById('sc-group').value)||1;
+  SCORING.r32      = parseInt(document.getElementById('sc-r32').value)||1;
+  SCORING.r16      = parseInt(document.getElementById('sc-r16').value)||2;
+  SCORING.qf       = parseInt(document.getElementById('sc-qf').value)||3;
+  SCORING.sf       = parseInt(document.getElementById('sc-sf').value)||4;
+  SCORING.final    = parseInt(document.getElementById('sc-final').value)||5;
+  SCORING.champion = parseInt(document.getElementById('sc-champ').value)||10;
+  // Update display
+  document.getElementById('si-group').textContent  = SCORING.group+' bod'+(SCORING.group===1?'':'a');
+  document.getElementById('si-r32').textContent    = SCORING.r32+' bod'+(SCORING.r32===1?'':'a');
+  document.getElementById('si-r16').textContent    = SCORING.r16+' bod'+(SCORING.r16===1?'':'a');
+  document.getElementById('si-qf').textContent     = SCORING.qf+' bod'+(SCORING.qf===1?'':'a');
+  document.getElementById('si-sf').textContent     = SCORING.sf+' bod'+(SCORING.sf===1?'':'a');
+  document.getElementById('si-final').textContent  = SCORING.final+' bod'+(SCORING.final===1?'':'a');
+  document.getElementById('si-champ').textContent  = '+'+SCORING.champion+' bodova';
+  const s = document.getElementById('score-status');
+  s.style.display='block';
+  setTimeout(()=>s.style.display='none', 2000);
+  if (realResults) loadLeaderboard();
+}
+
+// ============================================================
+// ADMIN ACTIONS — DEADLINE
+// ============================================================
+function applyDeadline() {
+  const val = document.getElementById('deadline-input').value;
+  if (!val) return;
+  deadlineDate = new Date(val);
+  updateDeadlineStatus();
+}
+function clearDeadline() {
+  deadlineDate = null;
+  document.getElementById('deadline-input').value='';
+  updateDeadlineStatus();
+}
+function updateDeadlineStatus() {
+  const el = document.getElementById('deadline-status');
+  if (!deadlineDate) { el.textContent='Rok nije postavljen — prijave su otvorene.'; el.className='deadline-status open'; return; }
+  const now = new Date();
+  if (now > deadlineDate) { el.textContent='🔒 Rok je prošao — prijave su zaključane.'; el.className='deadline-status locked'; }
+  else { el.textContent=`🟢 Otvoren do: ${deadlineDate.toLocaleDateString('hr-HR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}`; el.className='deadline-status open'; }
+}
+function isDeadlinePassed() {
+  if (!deadlineDate) return false;
+  return new Date() > deadlineDate;
+}
+
+// ============================================================
+// ADMIN ACTIONS — STATUS BANNER
+// ============================================================
+function applyBanner() {
+  const val = document.getElementById('banner-input').value.trim();
+  if (!val) return;
+  const el = document.getElementById('status-banner');
+  el.textContent = val;
+  el.classList.add('visible');
+}
+function clearBanner() {
+  document.getElementById('status-banner').classList.remove('visible');
+  document.getElementById('banner-input').value='';
+}
+
+// ============================================================
+// ADMIN ACTIONS — DELETE PLAYER
+// ============================================================
+async function deletePlayer() {
+  const name = document.getElementById('delete-player-input').value.trim();
+  if (!name) return;
+  const statusEl = document.getElementById('delete-status');
+  statusEl.style.color = 'var(--muted)';
+  statusEl.textContent = 'Brišem...';
+  try {
+    const resp = await fetch(SHEETS_URL + '?action=deletePlayer&name=' + encodeURIComponent(name) + '&t=' + Date.now());
+    const json = await resp.json();
+    if (json.status === 'ok' && json.deleted > 0) {
+      statusEl.style.color = 'var(--green)';
+      statusEl.textContent = `✅ Igrač "${name}" obrisan.`;
+      document.getElementById('delete-player-input').value = '';
+      await loadLeaderboard();
+    } else if (json.deleted === 0) {
+      statusEl.style.color = 'var(--red)';
+      statusEl.textContent = `❌ Igrač "${name}" nije pronađen.`;
+    } else {
+      throw new Error(json.message);
+    }
+  } catch(err) {
+    statusEl.style.color = 'var(--red)';
+    statusEl.textContent = '❌ Greška pri brisanju.';
+  }
+  setTimeout(() => statusEl.textContent = '', 4000);
+}
+
+// ============================================================
+// ADMIN ACTIONS — EXPORT
+// ============================================================
+function exportAllPredictions() {
+  if (!submissionsCache.length) { alert('Nema podataka. Osvježite ljestvicu.'); return; }
+  const headers = Object.keys(submissionsCache[0]);
+  let csv = headers.join(',') + '\n';
+  submissionsCache.forEach(row => {
+    csv += headers.map(h => `"${(row[h]||'').toString().replace(/"/g,'""')}"`).join(',') + '\n';
+  });
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='SP2026_sva_predvidanja.csv';
+  a.click(); URL.revokeObjectURL(url);
+}
+
+// ============================================================
+// NAV + STAGE
+// ============================================================
+function showStage(s) {
+  document.querySelectorAll('.stage-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.stage-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+s).classList.add('active');
+  document.querySelector(`[data-stage="${s}"]`).classList.add('active');
+  if (s==='leaderboard') loadLeaderboard();
+}
+document.querySelectorAll('.stage-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{ if(!btn.classList.contains('locked')) showStage(btn.dataset.stage); });
+});
+function unlockTab(id){ const b=document.getElementById(id); if(b) b.classList.remove('locked'); }
+unlockTab('tab-lb');
+// Load config from cloud on startup
+loadLeaderboard();
+
+// ============================================================
+// PLAYER START
+// ============================================================
+function startPredicting() {
+  if (isDeadlinePassed()) { alert('Rok za predavanja je prošao. Prijave su zaključane.'); return; }
+  const val = document.getElementById('player-name-input').value.trim();
+  if (!val) { alert('Molimo unesite svoje ime!'); return; }
+  playerName = val;
+  document.getElementById('player-entry').style.display='none';
+  document.getElementById('groups-content').style.display='block';
+  renderGroups();
+}
+document.getElementById('player-name-input').addEventListener('keydown',e=>{ if(e.key==='Enter') startPredicting(); });
+
+// ============================================================
+// GROUPS RENDER + DRAG
+// ============================================================
+function renderGroups() {
+  const grid = document.getElementById('groups-grid');
+  grid.innerHTML='';
+  GROUPS.forEach(g=>{
+    const order=groupOrder[g.id];
+    const card=document.createElement('div');
+    card.className='group-card';
+    const oddsRowHTML=order.map(n=>{
+      const v=getOddsCoeff(n,'qualify'), cls=oddsClass(v);
+      const short=n.split(' ')[0];
+      return `<div class="odds-col"><div class="odds-col-label" title="${n}">${TEAMS[n].f} ${short}</div><div class="odds-col-val ${cls}">${v.toFixed(2)}</div></div>`;
+    }).join('');
+    card.innerHTML=`
+      <div class="group-header">
+        <div class="group-header-top">
+          <span class="group-letter">SKUPINA ${g.id}</span>
+          <span class="group-drag-hint">↕ povucite</span>
+        </div>
+        <div style="font-size:0.59rem;color:var(--muted);margin-top:6px;letter-spacing:0.5px">KOEFICIJENT PROLASKA IZ GRUPE</div>
+        <div class="group-odds-row">${oddsRowHTML}</div>
+      </div>
+      <ul class="sortable-list" id="list-${g.id}">
+        ${order.map((n,i)=>{
+          const posClass=['p1','p2','p3','p4'][i];
+          const hlClass = i===0 ? 'rank-highlight-1' : i===1 ? 'rank-highlight-2' : '';
+          return `<li class="sortable-item ${hlClass}" draggable="true" data-group="${g.id}" data-team="${n}"
+            ondragstart="onDragStart(event)" ondragover="onDragOver(event)"
+            ondrop="onDrop(event)" ondragend="onDragEnd(event)"
+            ontouchstart="onTouchStart(event)" ontouchmove="onTouchMove(event)" ontouchend="onTouchEnd(event)">
+            <span class="drag-handle">⠿</span>
+            <span class="item-pos ${posClass}">${i+1}</span>
+            <span class="item-flag">${TEAMS[n].f}</span>
+            <span class="item-name">${n}</span>
+          </li>`;
+        }).join('')}
+      </ul>`;
+    grid.appendChild(card);
+  });
+}
+
+let dragSrc=null;
+function onDragStart(e){ dragSrc=e.currentTarget; dragSrc.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',''); }
+function onDragOver(e){ e.preventDefault(); e.dataTransfer.dropEffect='move'; const item=e.currentTarget; if(item!==dragSrc&&item.dataset.group===dragSrc?.dataset.group){ document.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over')); item.classList.add('drag-over'); } }
+function onDrop(e){ e.preventDefault(); const target=e.currentTarget; if(!dragSrc||target===dragSrc||target.dataset.group!==dragSrc.dataset.group) return; const gId=dragSrc.dataset.group; const order=groupOrder[gId]; const si=order.indexOf(dragSrc.dataset.team); const ti=order.indexOf(target.dataset.team); order.splice(si,1); order.splice(ti,0,dragSrc.dataset.team); renderGroups(); }
+function onDragEnd(){ document.querySelectorAll('.dragging,.drag-over').forEach(el=>el.classList.remove('dragging','drag-over')); dragSrc=null; }
+
+let touchDragItem=null,touchClone=null,touchOffX=0,touchOffY=0;
+function onTouchStart(e){ touchDragItem=e.currentTarget; const t=e.touches[0],r=touchDragItem.getBoundingClientRect(); touchOffX=t.clientX-r.left; touchOffY=t.clientY-r.top; touchClone=touchDragItem.cloneNode(true); touchClone.style.cssText=`position:fixed;z-index:9999;opacity:0.85;pointer-events:none;width:${r.width}px;left:${r.left}px;top:${r.top}px;background:var(--surface2);border-radius:8px;`; document.body.appendChild(touchClone); touchDragItem.style.opacity='0.3'; }
+function onTouchMove(e){ e.preventDefault(); if(!touchClone) return; const t=e.touches[0]; touchClone.style.left=(t.clientX-touchOffX)+'px'; touchClone.style.top=(t.clientY-touchOffY)+'px'; touchClone.style.display='none'; const el=document.elementFromPoint(t.clientX,t.clientY); touchClone.style.display=''; const hov=el?.closest('.sortable-item'); document.querySelectorAll('.drag-over').forEach(x=>x.classList.remove('drag-over')); if(hov&&hov!==touchDragItem&&hov.dataset.group===touchDragItem.dataset.group) hov.classList.add('drag-over'); }
+function onTouchEnd(e){ if(!touchDragItem||!touchClone) return; touchClone.remove(); touchClone=null; touchDragItem.style.opacity=''; document.querySelectorAll('.drag-over').forEach(el=>{ el.classList.remove('drag-over'); if(el!==touchDragItem&&el.dataset.group===touchDragItem.dataset.group){ const gId=touchDragItem.dataset.group,o=groupOrder[gId]; const si=o.indexOf(touchDragItem.dataset.team),ti=o.indexOf(el.dataset.team); o.splice(si,1); o.splice(ti,0,touchDragItem.dataset.team); renderGroups(); } }); touchDragItem=null; }
+
+function resetGroups(){ GROUPS.forEach(g=>{groupOrder[g.id]=[...g.teams];}); renderGroups(); }
+
+// ============================================================
+// THIRD PLACE
+// ============================================================
+function advanceToThird(){
+  selectedThird=[];
+  const thirdTeams=GROUPS.map(g=>({gId:g.id,name:groupOrder[g.id][2]}));
+  const grid=document.getElementById('third-grid'); grid.innerHTML='';
+  thirdTeams.forEach(({gId,name})=>{
+    const t=TEAMS[name], ov=getOddsCoeff(name,'qualify'), cls=oddsClass(ov);
+    const card=document.createElement('div'); card.className='third-card'; card.dataset.g=gId; card.dataset.t=name;
+    card.innerHTML=`<span style="font-size:1.4rem">${t.f}</span><div><div class="third-team-name">${name}</div><div class="third-group-label">Skupina ${gId} — 3. mjesto</div><div class="third-odds ${cls}">Koef. prolaska: ${ov.toFixed(2)}</div></div><span class="check" style="margin-left:auto;display:none">✅</span>`;
+    card.addEventListener('click',()=>toggleThird(card,gId,name));
+    grid.appendChild(card);
+  });
+  updateThirdProgress(); unlockTab('tab-third'); showStage('third');
+}
+function toggleThird(card,gId,name){ const sel=card.classList.contains('selected'); if(!sel&&selectedThird.length>=8) return; if(sel){card.classList.remove('selected');card.querySelector('.check').style.display='none';selectedThird=selectedThird.filter(x=>!(x.gId===gId&&x.name===name));}else{card.classList.add('selected');card.querySelector('.check').style.display='';selectedThird.push({gId,name});} document.querySelectorAll('.third-card:not(.selected)').forEach(c=>c.classList.toggle('disabled',selectedThird.length>=8)); updateThirdProgress(); }
+function updateThirdProgress(){ const n=selectedThird.length; document.getElementById('third-progress').style.width=(n/8*100)+'%'; document.getElementById('third-progress-label').textContent=`${n} / 8 odabrano`; document.getElementById('btn-third-advance').disabled=n!==8; }
+
+// ============================================================
+// KNOCKOUT
+// ============================================================
+function tbd(){ return {name:'TBD',f:'🏳️'}; }
+function teamObj(name){ return {name,f:TEAMS[name]?.f||'🏳️'}; }
+
+function advanceToR32(){
+  const firsts=GROUPS.map(g=>teamObj(groupOrder[g.id][0]));
+  const seconds=GROUPS.map(g=>teamObj(groupOrder[g.id][1]));
+  const thirds=selectedThird.map(x=>teamObj(x.name));
+  const matches=[];
+  for(let i=0;i<8;i++) matches.push({id:i,home:firsts[i],away:thirds[i]||tbd(),winner:null});
+  for(let i=0;i<4;i++) matches.push({id:8+i,home:firsts[8+i],away:seconds[8+i]||tbd(),winner:null});
+  matches.push({id:12,home:seconds[0],away:seconds[4],winner:null});
+  matches.push({id:13,home:seconds[1],away:seconds[5],winner:null});
+  matches.push({id:14,home:seconds[2],away:seconds[6],winner:null});
+  matches.push({id:15,home:seconds[3],away:seconds[7],winner:null});
+  knockoutData.r32=matches;
+  renderKnockout('r32','Osmina finala',4); unlockTab('tab-r32'); showStage('r32');
+}
+
+const ROUND_LABELS={r32:'Osmina finala',r16:'Šesnaestina',qf:'Četvrtfinale',sf:'Polufinale',final:'Finale'};
+const ROUND_COLS={r32:4,r16:4,qf:2,sf:2,final:1};
+const ROUND_ODDS_KEY={r32:'qf',r16:'sf',qf:'final',sf:'champion',final:'champion'};
+
+function renderKnockout(round,label,cols){
+  const matches=knockoutData[round]; const perCol=Math.ceil(matches.length/cols);
+  const el=document.getElementById('bracket-'+round); el.innerHTML='';
+  for(let c=0;c<cols;c++){
+    const col=document.createElement('div'); col.className='round-col';
+    const lbl=document.createElement('div'); lbl.className='round-label'; lbl.textContent=label; col.appendChild(lbl);
+    const mDiv=document.createElement('div'); mDiv.className='round-matches';
+    for(let m=c*perCol;m<Math.min((c+1)*perCol,matches.length);m++){
+      const match=matches[m]; const block=document.createElement('div'); block.className='match-block';
+      [match.home,match.away].forEach(team=>{
+        const isTbd=!team||team.name==='TBD'; const isWinner=match.winner&&match.winner.name===team.name;
+        const div=document.createElement('div'); div.className='match-team'+(isTbd?' tbd-team':'')+(isWinner?' winner':'');
+        const ov=isTbd?null:getOddsCoeff(team.name,ROUND_ODDS_KEY[round]);
+        const cls=ov?oddsClass(ov):'';
+        div.innerHTML=`<span class="match-flag">${team.f}</span><span>${team.name}</span>${ov?`<span class="match-odds-tag ${cls}">${ov>=100?Math.round(ov):ov.toFixed(1)}</span>`:''}`;
+        if(!isTbd) div.addEventListener('click',()=>{ match.winner=team; renderKnockout(round,label,cols); checkComplete(round); });
+        block.appendChild(div);
+      });
+      mDiv.appendChild(block);
+    }
+    col.appendChild(mDiv); el.appendChild(col);
+  }
+}
+function checkComplete(round){ const done=knockoutData[round].every(m=>m.winner!==null); const btn=document.getElementById('btn-'+round+'-advance'); if(btn) btn.disabled=!done; if(round==='final'&&done) showChampion(); }
+function advanceRound(from,to){ const winners=knockoutData[from].map(m=>m.winner); const matches=[]; for(let i=0;i<winners.length;i+=2) matches.push({id:i/2,home:winners[i]||tbd(),away:winners[i+1]||tbd(),winner:null}); knockoutData[to]=matches; const tabs={r16:'tab-r16',qf:'tab-qf',sf:'tab-sf',final:'tab-final'}; renderKnockout(to,ROUND_LABELS[to],ROUND_COLS[to]); unlockTab(tabs[to]); showStage(to); }
+
+// ============================================================
+// CHAMPION
+// ============================================================
+function showChampion(){
+  const champ=knockoutData.final[0]?.winner; if(!champ) return;
+  document.getElementById('champion-wrap').innerHTML=`<div class="champion-wrap"><div class="trophy-icon">🏆</div><div class="champ-label">Prvak Svjetskog Prvenstva 2026.</div><div class="champ-name">${champ.name}</div><div class="champ-flag">${champ.f}</div></div>`;
+  document.getElementById('submit-box').style.display='block';
+  document.getElementById('submit-player-name').textContent=playerName;
+  unlockTab('tab-lb');
+  // Auto-submit and auto-download PNG
+  submitPredictions();
+  setTimeout(()=>downloadPredictionPNG(), 400);
+}
+
+// ============================================================
+// SUBMIT
+// ============================================================
+function buildSubmissionData(){
+  const groups={}; GROUPS.forEach(g=>{ groups[g.id]={}; groupOrder[g.id].forEach((n,i)=>{ groups[g.id][n]=i+1; }); });
+  return { player:playerName, groups, third:selectedThird.map(x=>x.name),
+    r32:knockoutData.r32.map(m=>m.winner?.name||null), r16:knockoutData.r16.map(m=>m.winner?.name||null),
+    qf:knockoutData.qf.map(m=>m.winner?.name||null), sf:knockoutData.sf.map(m=>m.winner?.name||null),
+    final:knockoutData.final.map(m=>m.winner?.name||null), champion:knockoutData.final[0]?.winner?.name||null };
+}
+async function submitPredictions(){
+  if(isDeadlinePassed()){ alert('Rok za predavanja je prošao!'); return; }
+  const status=document.getElementById('submit-status');
+  try {
+    const resp=await fetch(SHEETS_URL,{method:'POST',body:JSON.stringify(buildSubmissionData())});
+    const json=await resp.json();
+    if(json.status==='ok'){ status.className='submit-status ok'; status.textContent='✅ Predviđanja uspješno pohranjena!'; }
+    else throw new Error(json.message);
+  } catch(err){ status.className='submit-status err'; status.textContent='❌ Greška pri slanju. Pokušajte ponovo.'; }
+}
+
+// ============================================================
+// RESULTS IMPORT
+// ============================================================
+function onResultsFileSelected(input){ resultsFile=input.files[0]; document.getElementById('import-btn').disabled=!resultsFile; document.getElementById('import-status').textContent=resultsFile?`Odabrano: ${resultsFile.name}`:''; }
+function importResults(){ if(!resultsFile) return; const reader=new FileReader(); reader.onload=e=>{ try{ realResults=parseResultsCSV(e.target.result); document.getElementById('import-status').className='import-status ok'; document.getElementById('import-status').textContent='✅ Rezultati učitani lokalno! Kliknite "Spremi u oblak" da ih pohranite.'; renderLeaderboard(submissionsCache); } catch(err){ document.getElementById('import-status').className='import-status err'; document.getElementById('import-status').textContent='❌ Greška: '+err.message; } }; reader.readAsText(resultsFile,'UTF-8'); }
+
+async function saveResultsToCloud() {
+  if (!realResults) { alert('Prvo učitajte CSV datoteku.'); return; }
+  const statusEl = document.getElementById('import-status');
+  statusEl.className = 'import-status';
+  statusEl.textContent = 'Spremam...';
+  try {
+    const resp = await fetch(SHEETS_URL, { method: 'POST', body: JSON.stringify({ action: 'saveConfig', config: { results: realResults } }) });
+    const json = await resp.json();
+    if (json.status === 'ok') { statusEl.className = 'import-status ok'; statusEl.textContent = '✅ Rezultati pohranjeni u oblak!'; }
+    else throw new Error(json.message);
+  } catch(err) { statusEl.className = 'import-status err'; statusEl.textContent = '❌ Greška pri spremanju.'; }
+}
+
+async function saveScoringToCloud() {
+  const s = document.getElementById('score-status');
+  try {
+    const scoring = { group: SCORING.group, r32: SCORING.r32, r16: SCORING.r16, qf: SCORING.qf, sf: SCORING.sf, final: SCORING.final, champion: SCORING.champion };
+    const resp = await fetch(SHEETS_URL, { method: 'POST', body: JSON.stringify({ action: 'saveConfig', config: { scoring } }) });
+    const json = await resp.json();
+    s.style.display = 'block';
+    s.textContent = json.status === 'ok' ? '✅ Bodovanje pohranjeno u oblak!' : '❌ Greška.';
+    setTimeout(() => s.style.display = 'none', 3000);
+  } catch(err) { s.style.display = 'block'; s.textContent = '❌ Greška pri spremanju.'; }
+}
+
+async function saveDeadlineToCloud() {
+  try {
+    const val = deadlineDate ? deadlineDate.toISOString() : '';
+    const resp = await fetch(SHEETS_URL, { method: 'POST', body: JSON.stringify({ action: 'saveConfig', config: { deadline: val } }) });
+    const json = await resp.json();
+    const el = document.getElementById('deadline-status');
+    const prev = el.textContent;
+    el.textContent = json.status === 'ok' ? '☁ Rok pohranjen u oblak!' : '❌ Greška.';
+    setTimeout(() => el.textContent = prev, 2500);
+  } catch(err) {}
+}
+
+async function saveBannerToCloud() {
+  const bannerEl = document.getElementById('status-banner');
+  const text = bannerEl.classList.contains('visible') ? bannerEl.textContent : '';
+  try {
+    const resp = await fetch(SHEETS_URL, { method: 'POST', body: JSON.stringify({ action: 'saveConfig', config: { banner: text } }) });
+    const json = await resp.json();
+    const inp = document.getElementById('banner-input');
+    const prev = inp.placeholder;
+    inp.placeholder = json.status === 'ok' ? '☁ Poruka pohranjena!' : '❌ Greška.';
+    setTimeout(() => inp.placeholder = prev, 2500);
+  } catch(err) {}
+}
+
+function parseResultsCSV(text){
+  const results={groups:{},third:[],r32:[],r16:[],qf:[],sf:[],final:[]};
+  const lines=text.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#'));
+  lines.forEach(line=>{ if(line.startsWith('Sekcija')||line.startsWith('##')) return; const parts=line.split(','); const sec=parts[0]?.trim(); if(!sec) return;
+    if(sec==='GRUPE'){ const gId=parts[1]?.trim(),team=parts[2]?.trim(),pos=parseInt(parts[3]); if(gId&&team&&pos){ if(!results.groups[gId]) results.groups[gId]={}; results.groups[gId][team]=pos; } }
+    else if(sec==='TRECI'){ const team=parts[1]?.trim(),passed=parts[2]?.trim()?.toUpperCase(); if(team&&passed==='DA') results.third.push(team); }
+    else { const roundMap={OsminaFinala:'r32',SesnaestinaFinala:'r16',CetvrtFinale:'qf',PoluFinale:'sf',Finale:'final'}; const round=roundMap[sec],winner=parts[2]?.trim(); if(round&&winner) results[round].push(winner); }
+  }); return results;
+}
+
+function downloadTemplate(){
+  const groups=GROUPS.map(g=>g.teams.map(n=>`GRUPE,${g.id},${n},`).join('\n')).join('\n');
+  const thirds=GROUPS.map(g=>`TRECI,${g.teams[2]},`).join('\n');
+  const r32rows=[...Array(16)].map((_,i)=>`OsminaFinala,${i+1},`).join('\n');
+  const r16rows=[...Array(8)].map((_,i)=>`SesnaestinaFinala,${i+1},`).join('\n');
+  const qfrows=[...Array(4)].map((_,i)=>`CetvrtFinale,${i+1},`).join('\n');
+  const sfrows=[...Array(2)].map((_,i)=>`PoluFinale,${i+1},`).join('\n');
+  const csv=`# SP 2026 - Predlozak stvarnih rezultata\n# Grupna faza: ispunite PravaPozicija (1-4)\n# Treća mjesta: DA ako je tim prošao, NE ako nije (točno 8 DA)\n# Nokaut runde: upišite ime pobjednika\n\nSekcija,Skupina,Tim,PravaPozicija\n${groups}\n\nSekcija,Tim,Prosao\n${thirds}\n\nSekcija,BrojMeca,Pobjednik\n${r32rows}\n${r16rows}\n${qfrows}\n${sfrows}\nFinale,1,`;
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='SP2026_rezultati_predlozak.csv'; a.click(); URL.revokeObjectURL(url);
+}
+
+// ============================================================
+// SCORING ENGINE
+// ============================================================
+function scoreEntry(entry,real){
+  if(!real) return {points:null,upsetScore:0};
+  let points=0,upsetScore=0;
+  const predGroups=JSON.parse(entry.Groups||'{}');
+  Object.keys(real.groups||{}).forEach(gId=>{ Object.entries(real.groups[gId]).forEach(([team,realPos])=>{ if((predGroups[gId]||{})[team]===realPos){ points+=SCORING.group; upsetScore+=getOddsCoeff(team,'qualify'); } }); });
+  const predThird=JSON.parse(entry.Third||'[]');
+  (real.third||[]).forEach(t=>{ if(predThird.includes(t)){ points+=SCORING.group; upsetScore+=getOddsCoeff(t,'qualify'); } });
+  const roundPts={r32:SCORING.r32,r16:SCORING.r16,qf:SCORING.qf,sf:SCORING.sf,final:SCORING.final};
+  const roundOK={r32:'qf',r16:'sf',qf:'final',sf:'champion',final:'champion'};
+  const entryRounds={r32:JSON.parse(entry.R32||'[]'),r16:JSON.parse(entry.R16||'[]'),qf:JSON.parse(entry.QF||'[]'),sf:JSON.parse(entry.SF||'[]'),final:JSON.parse(entry.Final||'[]')};
+  ['r32','r16','qf','sf','final'].forEach(r=>{ (real[r]||[]).forEach(w=>{ if(w&&(entryRounds[r]||[]).includes(w)){ points+=roundPts[r]; const oc=getOddsCoeff(w,roundOK[r]); if(oc) upsetScore+=oc; } }); });
+  if(entry.Champion&&real.final?.[0]&&entry.Champion===real.final[0]){ points+=SCORING.champion; const oc=getOddsCoeff(entry.Champion,'champion'); if(oc) upsetScore+=oc; }
+  return {points,upsetScore:Math.round(upsetScore*10)/10};
+}
+
+// ============================================================
+// LEADERBOARD
+// ============================================================
+async function loadLeaderboard(){
+  const el=document.getElementById('lb-content'); el.innerHTML='<div class="lb-loading">Učitavanje...</div>';
+  try {
+    // Fetch config and predictions in parallel
+    const [predResp, cfgResp] = await Promise.all([
+      fetch(SHEETS_URL+'?action=getAll&t='+Date.now()),
+      fetch(SHEETS_URL+'?action=getConfig&t='+Date.now())
+    ]);
+    const rows = await predResp.json();
+    const cfgData = await cfgResp.json();
+
+    // Apply config from cloud
+    if (cfgData.status === 'ok' && cfgData.config) {
+      const cfg = cfgData.config;
+
+      // Results
+      if (cfg.results) {
+        try { realResults = typeof cfg.results === 'string' ? JSON.parse(cfg.results) : cfg.results; } catch(e) {}
+      }
+
+      // Scoring
+      if (cfg.scoring) {
+        try {
+          const sc = typeof cfg.scoring === 'string' ? JSON.parse(cfg.scoring) : cfg.scoring;
+          Object.assign(SCORING, sc);
+          // Update display
+          document.getElementById('si-group').textContent  = SCORING.group+' bod'+(SCORING.group===1?'':'a');
+          document.getElementById('si-r32').textContent    = SCORING.r32+' bod'+(SCORING.r32===1?'':'a');
+          document.getElementById('si-r16').textContent    = SCORING.r16+' bod'+(SCORING.r16===1?'':'a');
+          document.getElementById('si-qf').textContent     = SCORING.qf+' bod'+(SCORING.qf===1?'':'a');
+          document.getElementById('si-sf').textContent     = SCORING.sf+' bod'+(SCORING.sf===1?'':'a');
+          document.getElementById('si-final').textContent  = SCORING.final+' bod'+(SCORING.final===1?'':'a');
+          document.getElementById('si-champ').textContent  = '+'+SCORING.champion+' bodova';
+          // Update admin inputs
+          ['group','r32','r16','qf','sf','final'].forEach(k => { const el=document.getElementById('sc-'+k); if(el) el.value=SCORING[k]; });
+          const chEl = document.getElementById('sc-champ'); if(chEl) chEl.value = SCORING.champion;
+        } catch(e) {}
+      }
+
+      // Deadline
+      if (cfg.deadline) {
+        try {
+          deadlineDate = cfg.deadline ? new Date(cfg.deadline) : null;
+          const inp = document.getElementById('deadline-input');
+          if (inp && deadlineDate) inp.value = deadlineDate.toISOString().slice(0,16);
+          updateDeadlineStatus();
+        } catch(e) {}
+      }
+
+      // Banner
+      if (cfg.banner !== undefined) {
+        const bannerEl = document.getElementById('status-banner');
+        const bannerInp = document.getElementById('banner-input');
+        if (cfg.banner) {
+          bannerEl.textContent = cfg.banner;
+          bannerEl.classList.add('visible');
+          if (bannerInp) bannerInp.value = cfg.banner;
+        } else {
+          bannerEl.classList.remove('visible');
+        }
+      }
+    }
+
+    if(!Array.isArray(rows)||rows.length===0){ el.innerHTML='<div class="lb-empty">Još nema predviđanja. Budite prvi! 🏆</div>'; return; }
+    submissionsCache=[...rows];
+    renderLeaderboard(rows);
+  } catch(err){ el.innerHTML='<div class="lb-empty">Greška pri učitavanju ❌</div>'; }
+}
+
+function renderLeaderboard(rows){
+  const el=document.getElementById('lb-content');
+  const entries=rows.map(row=>{ const {points,upsetScore}=scoreEntry(row,realResults); return {player:row.Player||'?',champion:row.Champion||'?',points,upsetScore,timestamp:row.Timestamp}; });
+  entries.sort((a,b)=>{ if(b.points!==a.points) return (b.points||0)-(a.points||0); return (b.upsetScore||0)-(a.upsetScore||0); });
+  const hasResults=realResults!==null;
+  el.className = isAdminMode ? 'admin-active' : '';
+  el.innerHTML=`
+    <table class="lb-table">
+      <thead><tr><th>#</th><th>Igrač</th><th>Predviđeni prvak</th><th>Bodovi</th><th>Šok koeficijent</th><th>Datum</th>${isAdminMode?'<th>Admin</th>':''}</tr></thead>
+      <tbody>
+        ${entries.map((e,i)=>`
+          <tr class="rank-${i<3?i+1:0}">
+            <td><span class="rank-num">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</span></td>
+            <td class="player-cell">${e.player}</td>
+            <td>${TEAMS[e.champion]?.f||'🏳️'} ${e.champion}</td>
+            <td class="points-cell">${hasResults?(e.points??'—'):'—'}</td>
+            <td style="font-size:0.72rem;color:var(--muted)">${hasResults&&e.upsetScore?e.upsetScore.toFixed(1):'—'}</td>
+            <td style="font-size:0.7rem;color:var(--muted)">${formatDate(e.timestamp)}</td>
+            ${isAdminMode?`<td><button class="delete-row-btn" onclick="deletePlayerByName('${e.player}')">✕</button></td>`:''}
+          </tr>`).join('')}
+      </tbody>
+    </table>
+    <p style="font-size:0.72rem;color:var(--muted);text-align:center;margin-top:16px">
+      ${hasResults?'Bodovi izračunati na temelju uvezenih rezultata':'Uvezite stvarne rezultate za izračun bodova'}
+    </p>`;
+}
+
+async function deletePlayerByName(name){
+  if(!confirm(`Trajno obrisati igrača "${name}" iz Google Sheets?`)) return;
+  try {
+    const resp = await fetch(SHEETS_URL + '?action=deletePlayer&name=' + encodeURIComponent(name) + '&t=' + Date.now());
+    const json = await resp.json();
+    if (json.status === 'ok') await loadLeaderboard();
+  } catch(err) { alert('Greška pri brisanju.'); }
+}
+
+// ============================================================
+// ADMIN EXIT
+// ============================================================
+function exitAdminMode() {
+  if (!confirm('Odjaviti se iz admin moda?')) return;
+  isAdminMode = false;
+  closeAdminPanel();
+  document.getElementById('admin-badge').classList.remove('visible');
+  // Re-render leaderboard without admin controls
+  if (submissionsCache.length) renderLeaderboard(submissionsCache);
+}
+
+// ============================================================
+// SAVE & EXPORT — generates a new HTML file with settings baked in
+// ============================================================
+function saveAndExport() {
+  // Collect current CSS variable values
+  const style = getComputedStyle(document.documentElement);
+  const accent  = style.getPropertyValue('--accent').trim();
+  const bg      = style.getPropertyValue('--bg').trim();
+  const surface = style.getPropertyValue('--surface').trim();
+  const surface2= style.getPropertyValue('--surface2').trim();
+  const gold    = style.getPropertyValue('--gold').trim();
+  const headingFont = style.getPropertyValue('--heading-font').trim();
+
+  // Collect text values
+  const heroTitle = document.getElementById('hero-title').textContent;
+  const heroSub   = document.getElementById('hero-sub').textContent;
+  const startBtnTxt = document.querySelector('.start-btn')?.textContent || 'Počni predviđati →';
+
+  // Collect scoring values
+  const scoring = {
+    group: SCORING.group, r32: SCORING.r32, r16: SCORING.r16,
+    qf: SCORING.qf, sf: SCORING.sf, final: SCORING.final, champion: SCORING.champion
+  };
+
+  // Collect deadline
+  const deadlineStr = deadlineDate ? deadlineDate.toISOString() : '';
+
+  // Collect banner
+  const bannerEl = document.getElementById('status-banner');
+  const bannerText = bannerEl.classList.contains('visible') ? bannerEl.textContent : '';
+
+  // Read the current page's HTML source, then patch it
+  fetch(window.location.href)
+    .then(r => r.text())
+    .then(html => {
+      // Patch CSS variables in :root
+      html = html.replace(/--accent:\s*[^;]+;/, `--accent: ${accent};`);
+      html = html.replace(/--bg:\s*[^;]+;/, `--bg: ${bg};`);
+      html = html.replace(/--surface:\s*#[0-9a-fA-F]+;/, `--surface: ${surface};`);
+      html = html.replace(/--surface2:\s*[^;]+;/, `--surface2: ${surface2};`);
+      html = html.replace(/--gold:\s*[^;]+;/, `--gold: ${gold};`);
+      html = html.replace(/--heading-font:\s*[^;]+;/, `--heading-font: ${headingFont};`);
+
+      // Patch hero text content
+      html = html.replace(/(<div class="hero-title" id="hero-title">)[^<]*(<\/div>)/, `$1${heroTitle}$2`);
+      html = html.replace(/(<div class="hero-sub" id="hero-sub">)[^<]*(<\/div>)/, `$1${heroSub}$2`);
+
+      // Patch scoring
+      html = html.replace(/let SCORING = \{[^}]+\};/, `let SCORING = { group:${scoring.group}, r32:${scoring.r32}, r16:${scoring.r16}, qf:${scoring.qf}, sf:${scoring.sf}, final:${scoring.final}, champion:${scoring.champion} };`);
+
+      // Patch scoring info display
+      html = html.replace(/(<strong id="si-group">)[^<]*(<\/strong>)/, `$1${scoring.group} bod${scoring.group===1?'':'a'}$2`);
+      html = html.replace(/(<strong id="si-r32">)[^<]*(<\/strong>)/, `$1${scoring.r32} bod${scoring.r32===1?'':'a'}$2`);
+      html = html.replace(/(<strong id="si-r16">)[^<]*(<\/strong>)/, `$1${scoring.r16} bod${scoring.r16===1?'':'a'}$2`);
+      html = html.replace(/(<strong id="si-qf">)[^<]*(<\/strong>)/, `$1${scoring.qf} bod${scoring.qf===1?'':'a'}$2`);
+      html = html.replace(/(<strong id="si-sf">)[^<]*(<\/strong>)/, `$1${scoring.sf} bod${scoring.sf===1?'':'a'}$2`);
+      html = html.replace(/(<strong id="si-final">)[^<]*(<\/strong>)/, `$1${scoring.final} bod${scoring.final===1?'':'a'}$2`);
+      html = html.replace(/(<strong id="si-champ">)[^<]*(<\/strong>)/, `$1+${scoring.champion} bodova$2`);
+
+      // Patch admin inputs to reflect current values
+      html = html.replace(/(<input class="admin-input" id="txt-title" value=")[^"]*(")/,  `$1${heroTitle}$2`);
+      html = html.replace(/(<input class="admin-input" id="txt-sub" value=")[^"]*(")/,    `$1${heroSub}$2`);
+      html = html.replace(/(<input class="admin-input" id="txt-start" value=")[^"]*(")/,  `$1${startBtnTxt}$2`);
+      html = html.replace(/(<input type="number" id="sc-group" value=")[^"]*(")/,  `$1${scoring.group}$2`);
+      html = html.replace(/(<input type="number" id="sc-r32" value=")[^"]*(")/,    `$1${scoring.r32}$2`);
+      html = html.replace(/(<input type="number" id="sc-r16" value=")[^"]*(")/,    `$1${scoring.r16}$2`);
+      html = html.replace(/(<input type="number" id="sc-qf" value=")[^"]*(")/,     `$1${scoring.qf}$2`);
+      html = html.replace(/(<input type="number" id="sc-sf" value=")[^"]*(")/,     `$1${scoring.sf}$2`);
+      html = html.replace(/(<input type="number" id="sc-final" value=")[^"]*(")/,  `$1${scoring.final}$2`);
+      html = html.replace(/(<input type="number" id="sc-champ" value=")[^"]*(")/,  `$1${scoring.champion}$2`);
+
+      // Patch color picker defaults
+      html = html.replace(/(<input type="color" class="admin-color-input" id="color-accent" value=")[^"]*(")/,   `$1${accent}$2`);
+      html = html.replace(/(<input type="color" class="admin-color-input" id="color-bg" value=")[^"]*(")/,       `$1${bg}$2`);
+      html = html.replace(/(<input type="color" class="admin-color-input" id="color-surface" value=")[^"]*(")/,  `$1${surface}$2`);
+
+      // Patch DEFAULT_COLORS constant
+      html = html.replace(/const DEFAULT_COLORS = \{[^}]+\};/, `const DEFAULT_COLORS = { accent:'${accent}', bg:'${bg}', surface:'${surface}' };`);
+
+      // Patch deadline if set
+      if (deadlineStr) {
+        html = html.replace(/let deadlineDate = null;/, `let deadlineDate = new Date('${deadlineStr}');`);
+      }
+
+      // Patch banner if set
+      if (bannerText) {
+        html = html.replace(/(<div class="status-banner" id="status-banner">)/, `$1`);
+        html = html.replace(/class="status-banner" id="status-banner"/, `class="status-banner visible" id="status-banner"`);
+        html = html.replace(/(<div class="status-banner visible" id="status-banner">)[^<]*(<\/div>)/, `$1${bannerText}$2`);
+      }
+
+      // Download
+      const blob = new Blob([html], {type:'text/html;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'SP2026_prediktor.html';
+      a.click();
+      URL.revokeObjectURL(url);
+    })
+    .catch(() => {
+      // Fallback: can't fetch own source (e.g. opened as file://)
+      // Just alert instructions
+      alert('Za lokalno preuzimanje: desni klik → "Spremi stranicu kao" → SP2026_prediktor.html\n\nNa GitHubu: promjene se primjenjuju automatski nakon uploadanja.');
+    });
+}
+
+// ============================================================
+// PNG PREDICTION EXPORT
+// ============================================================
+
+function hexToRgbaArr(hex, a) {
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  return [r,g,b,a];
+}
+
+function downloadPredictionPNG() {
+  const SCALE = 2;
+  const W = 1000;
+  const PAD = 36;
+  const BG      = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#090d18';
+  const SURFACE = getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || '#101623';
+  const SURF2   = getComputedStyle(document.documentElement).getPropertyValue('--surface2').trim() || '#161f33';
+  const BORDER  = getComputedStyle(document.documentElement).getPropertyValue('--border').trim() || '#1e2d47';
+  const ACCENT  = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#e8c547';
+  const GOLD    = '#f5c842';
+  const SILVER  = '#a0aec0';
+  const BRONZE  = '#c07c3a';
+  const TEXT    = '#eef2ff';
+  const MUTED   = '#7a8aaa';
+
+  // Highlight colours from admin settings
+  const hl1Hex = document.getElementById('hl1-color')?.value || '#e8c547';
+  const hl1Op  = parseInt(document.getElementById('hl1-opacity')?.value||'12') / 100;
+  const hl2Hex = document.getElementById('hl2-color')?.value || '#a0aec0';
+  const hl2Op  = parseInt(document.getElementById('hl2-opacity')?.value||'10') / 100;
+  const hl3Op  = 0.08; // third place highlight in PNG (fixed subtle green)
+
+  // get selected thirds list
+  const thirdNames = selectedThird.map(x=>x.name);
+
+  // Layout constants
+  const HEADER_H    = 110;
+  const SEC_LBL_H   = 34;
+  const GROUP_COLS  = 3;
+  const GROUP_ROWS  = Math.ceil(12 / GROUP_COLS);
+  const CARD_GAP    = 10;
+  const CARD_W      = (W - PAD*2 - CARD_GAP*(GROUP_COLS-1)) / GROUP_COLS;
+  const TEAM_H      = 28;
+  const CARD_HEAD_H = 30;
+  const CARD_H      = CARD_HEAD_H + 4*TEAM_H + 8;
+  const GROUPS_H    = GROUP_ROWS * (CARD_H + CARD_GAP);
+
+  // Knockout layout
+  const KO_ROUNDS   = ['r32','r16','qf','sf','final'].filter(r=>knockoutData[r]?.length>0);
+  const KO_LABELS   = {r32:'Osmina finala',r16:'Šesnaestina finala',qf:'Četvrtfinale',sf:'Polufinale',final:'Finale'};
+  const KO_H        = 460;
+
+  // Champion panel on the right (280px wide)
+  const CHAMP_W     = 260;
+  const KO_TREE_W   = W - PAD*2 - CHAMP_W - 20;
+
+  const TOTAL_H = HEADER_H + SEC_LBL_H + GROUPS_H + SEC_LBL_H + KO_H + PAD;
+
+  const canvas = document.createElement('canvas');
+  canvas.width  = W * SCALE;
+  canvas.height = TOTAL_H * SCALE;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(SCALE, SCALE);
+
+  // ---- helpers ----
+  function rr(x,y,w,h,r,fill,stroke,sw){
+    ctx.beginPath(); ctx.roundRect(x,y,w,h,r);
+    if(fill){ctx.fillStyle=fill;ctx.fill();}
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=sw||1;ctx.stroke();}
+  }
+  function txt(t,x,y,font,color,align){
+    ctx.font=font; ctx.fillStyle=color; ctx.textAlign=align||'left'; ctx.fillText(t,x,y);
+  }
+  function line(x1,y1,x2,y2,color,w){
+    ctx.strokeStyle=color; ctx.lineWidth=w||1;
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  }
+  function truncate(s, maxW) {
+    if (ctx.measureText(s).width <= maxW) return s;
+    let t = s;
+    while (ctx.measureText(t+'…').width > maxW && t.length > 1) t = t.slice(0,-1);
+    return t+'…';
+  }
+
+  // ---- background ----
+  rr(0,0,W,TOTAL_H,0,BG);
+
+  // ---- HEADER ----
+  const heroTitle = document.getElementById('hero-title')?.textContent || 'SP 2026';
+  ctx.font = "bold 38px 'Arial'";
+  ctx.fillStyle = ACCENT;
+  ctx.textAlign = 'center';
+  ctx.shadowColor = ACCENT; ctx.shadowBlur = 18;
+  ctx.fillText(heroTitle, W/2, 50);
+  ctx.shadowBlur = 0;
+  txt(playerName ? 'Predviđanja: '+playerName : 'Predviđanja', W/2, 74, '13px Arial', MUTED, 'center');
+  txt(new Date().toLocaleDateString('hr-HR',{day:'numeric',month:'long',year:'numeric'}), W/2, 92, '12px Arial', MUTED, 'center');
+  ctx.strokeStyle = ACCENT; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(PAD, 102); ctx.lineTo(W-PAD, 102); ctx.stroke();
+
+  let y = HEADER_H;
+
+  // ---- SECTION: GRUPNA FAZA ----
+  txt('GRUPNA FAZA', PAD, y+22, '10px Arial', MUTED);
+  y += SEC_LBL_H;
+
+  // ---- GROUPS ----
+  GROUPS.forEach((g,gi)=>{
+    const col = gi % GROUP_COLS;
+    const row = Math.floor(gi / GROUP_COLS);
+    const cx  = PAD + col*(CARD_W+CARD_GAP);
+    const cy  = y + row*(CARD_H+CARD_GAP);
+    const order = groupOrder[g.id];
+
+    rr(cx,cy,CARD_W,CARD_H,7,SURFACE,BORDER);
+    // header
+    rr(cx,cy,CARD_W,CARD_HEAD_H,[7,7,0,0],SURF2);
+    txt('SKUPINA '+g.id, cx+10, cy+20, 'bold 12px Arial', ACCENT);
+
+    // teams
+    order.forEach((name,ti)=>{
+      const ty = cy + CARD_HEAD_H + ti*TEAM_H + 2;
+      const hlColors = [
+        `rgba(${parseInt(hl1Hex.slice(1,3),16)},${parseInt(hl1Hex.slice(3,5),16)},${parseInt(hl1Hex.slice(5,7),16)},${hl1Op})`,
+        `rgba(${parseInt(hl2Hex.slice(1,3),16)},${parseInt(hl2Hex.slice(3,5),16)},${parseInt(hl2Hex.slice(5,7),16)},${hl2Op})`,
+        thirdNames.includes(name) ? 'rgba(34,197,94,0.08)' : null,
+        null
+      ];
+      if(hlColors[ti]) rr(cx,ty,CARD_W,TEAM_H,0,hlColors[ti]);
+      // separator
+      if(ti<3){ ctx.strokeStyle=BORDER; ctx.lineWidth=0.5; ctx.beginPath(); ctx.moveTo(cx+4,ty+TEAM_H); ctx.lineTo(cx+CARD_W-4,ty+TEAM_H); ctx.stroke(); }
+      // pos badge
+      const posColors=[GOLD,SILVER,BRONZE,BORDER];
+      const posTxt=['#000','#000','#fff',MUTED];
+      ctx.beginPath(); ctx.arc(cx+14,ty+14,8,0,Math.PI*2);
+      ctx.fillStyle=posColors[ti]; ctx.fill();
+      txt(String(ti+1),cx+14,ty+18,'bold 8px Arial',posTxt[ti],'center');
+      // flag + name
+      ctx.font='14px Arial'; ctx.textAlign='left';
+      ctx.fillText(TEAMS[name]?.f||'',cx+26,ty+18);
+      ctx.font = ti<2 ? 'bold 11px Arial' : '11px Arial';
+      ctx.fillStyle = ti<2 ? TEXT : MUTED;
+      ctx.textAlign='left';
+      const maxTxt = CARD_W - 54;
+      ctx.fillText(truncate(name,maxTxt),cx+44,ty+18);
+      // third-place tick
+      if(thirdNames.includes(name) && ti===2){
+        ctx.fillStyle='#22c55e'; ctx.font='10px Arial';
+        ctx.fillText('✓',cx+CARD_W-14,ty+18);
+      }
+    });
+  });
+
+  y += GROUPS_H;
+
+  // ---- SECTION: NOKAUT RUNDE ----
+  txt('NOKAUT RUNDE', PAD, y+22, '10px Arial', MUTED);
+  y += SEC_LBL_H;
+
+  // ---- KNOCKOUT TREE (left portion) ----
+  if(KO_ROUNDS.length > 0){
+    const colW = KO_TREE_W / KO_ROUNDS.length;
+    const matchH = 40;
+
+    KO_ROUNDS.forEach((round,ri)=>{
+      const matches = knockoutData[round];
+      const cx = PAD + ri * colW;
+      const avail = KO_H - 30;
+      const spacing = avail / matches.length;
+
+      txt(KO_LABELS[round], cx+colW/2, y+14, '9px Arial', MUTED, 'center');
+
+      matches.forEach((match,mi)=>{
+        const my = y+24 + mi*spacing + (spacing-matchH)/2;
+        const mw = colW-10;
+        const mx = cx+5;
+        rr(mx,my,mw,matchH,5,SURFACE,BORDER);
+
+        [match.home,match.away].forEach((team,ti)=>{
+          const ty2 = my+ti*(matchH/2);
+          const isW = match.winner&&match.winner.name===team?.name;
+          if(isW) rr(mx,ty2,mw,matchH/2,ti===0?[5,5,0,0]:[0,0,5,5],`rgba(232,197,71,0.15)`);
+          const name=team?.name||'TBD';
+          const isTbd=name==='TBD';
+          if(ti===0){ctx.strokeStyle=BORDER;ctx.lineWidth=0.5;ctx.beginPath();ctx.moveTo(mx,ty2+matchH/2);ctx.lineTo(mx+mw,ty2+matchH/2);ctx.stroke();}
+          ctx.font=isW?'bold 9px Arial':'9px Arial';
+          ctx.fillStyle=isW?GOLD:isTbd?MUTED:TEXT;
+          ctx.textAlign='left';
+          ctx.fillText(team?.f||'',mx+4,ty2+14);
+          ctx.fillText(truncate(name,mw-22),mx+18,ty2+14);
+        });
+      });
+    });
+  }
+
+  // ---- CHAMPION PANEL (right side) ----
+  const champX = PAD + KO_TREE_W + 20;
+  const champY = y + 10;
+  const champH = KO_H - 20;
+  rr(champX, champY, CHAMP_W, champH, 10, SURFACE, BORDER);
+
+  const champ = knockoutData.final[0]?.winner;
+  if(champ){
+    // Glow background
+    const grad = ctx.createRadialGradient(champX+CHAMP_W/2, champY+champH*0.45, 10, champX+CHAMP_W/2, champY+champH*0.45, 110);
+    grad.addColorStop(0, 'rgba(232,197,71,0.18)');
+    grad.addColorStop(1, 'transparent');
+    ctx.fillStyle=grad; ctx.beginPath(); ctx.roundRect(champX,champY,CHAMP_W,champH,10); ctx.fill();
+
+    // Trophy emoji + champion text
+    ctx.font = '52px Arial'; ctx.textAlign = 'center';
+    ctx.fillText('🏆', champX+CHAMP_W/2, champY+80);
+
+    txt('PRVAK SP 2026', champX+CHAMP_W/2, champY+110, 'bold 10px Arial', MUTED, 'center');
+
+    // Champion name — scale font to fit
+    let fontSize = 22;
+    ctx.font = `bold ${fontSize}px Arial`;
+    while(ctx.measureText(champ.name).width > CHAMP_W-24 && fontSize > 12) {
+      fontSize--;
+      ctx.font = `bold ${fontSize}px Arial`;
+    }
+    ctx.fillStyle = GOLD;
+    ctx.textAlign = 'center';
+    ctx.shadowColor = GOLD; ctx.shadowBlur = 14;
+    ctx.fillText(champ.name, champX+CHAMP_W/2, champY+138);
+    ctx.shadowBlur = 0;
+
+    // Flag
+    ctx.font='32px Arial'; ctx.textAlign='center';
+    ctx.fillText(champ.f, champX+CHAMP_W/2, champY+175);
+
+    canvas.toBlob(blob=>{
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url; a.download=`SP2026_${playerName||'predvidanja'}.png`;
+      a.click(); URL.revokeObjectURL(url);
+    },'image/png');
+  } else {
+    txt('Odaberite prvaka', champX+CHAMP_W/2, champY+champH/2, '11px Arial', MUTED, 'center');
+    canvas.toBlob(blob=>{
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url; a.download=`SP2026_${playerName||'predvidanja'}.png`;
+      a.click(); URL.revokeObjectURL(url);
+    },'image/png');
+  }
+}
+function formatDate(ts){ if(!ts) return ''; try{ return new Date(ts).toLocaleDateString('hr-HR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); } catch(e){ return ts; } }
+</script>
+</body>
+</html>
